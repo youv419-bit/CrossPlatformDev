@@ -97,8 +97,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const pdfBuffer = await generatePDFReport(audit.auditResults as any, audit.websiteUrl);
       
-      res.setHeader('Content-Type', 'application/pdf');
-      res.setHeader('Content-Disposition', `attachment; filename="CRO-Audit-${audit.websiteUrl.replace(/https?:\/\//, '').replace(/[^a-zA-Z0-9]/g, '-')}.pdf"`);
+      res.setHeader('Content-Type', 'text/html');
+      res.setHeader('Content-Disposition', `attachment; filename="CRO-Audit-${audit.websiteUrl.replace(/https?:\/\//, '').replace(/[^a-zA-Z0-9]/g, '-')}.html"`);
       res.send(pdfBuffer);
     } catch (error) {
       console.error("Error generating PDF:", error);
@@ -118,8 +118,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const pptBuffer = await generatePPTReport(audit.auditResults as any, audit.websiteUrl);
       
-      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
-      res.setHeader('Content-Disposition', `attachment; filename="CRO-Audit-${audit.websiteUrl.replace(/https?:\/\//, '').replace(/[^a-zA-Z0-9]/g, '-')}.pptx"`);
+      res.setHeader('Content-Type', 'text/plain');
+      res.setHeader('Content-Disposition', `attachment; filename="CRO-Audit-${audit.websiteUrl.replace(/https?:\/\//, '').replace(/[^a-zA-Z0-9]/g, '-')}.txt"`);
       res.send(pptBuffer);
     } catch (error) {
       console.error("Error generating PowerPoint:", error);

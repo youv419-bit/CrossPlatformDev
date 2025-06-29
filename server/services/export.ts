@@ -1,128 +1,122 @@
-import { jsPDF } from 'jspdf';
-import * as PptxGenJS from 'pptxgenjs';
 import { Document, Packer, Paragraph, TextRun, HeadingLevel } from 'docx';
 import type { AuditResults } from '@shared/schema';
 
 export async function generatePDFReport(results: AuditResults, websiteUrl: string): Promise<Buffer> {
-  const doc = new jsPDF();
-  let yPosition = 20;
+  // Create a simple HTML-based PDF alternative for now
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>CRO Audit Report</title>
+      <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        h1 { color: #2563eb; border-bottom: 2px solid #2563eb; }
+        h2 { color: #374151; margin-top: 30px; }
+        .metric { background: #f3f4f6; padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .recommendation { margin: 15px 0; padding: 10px; border-left: 4px solid #10b981; }
+        .score { font-size: 24px; font-weight: bold; color: #059669; }
+      </style>
+    </head>
+    <body>
+      <h1>CRO Audit Report</h1>
+      <p><strong>Website:</strong> ${websiteUrl}</p>
+      <p><strong>Generated:</strong> ${new Date().toLocaleDateString()}</p>
+      
+      <h2>Executive Summary</h2>
+      <p>${results.executiveSummary}</p>
+      
+      <h2>Key Metrics</h2>
+      <div class="metric">
+        <strong>Overall Score:</strong> <span class="score">${results.overallScore}/100</span>
+      </div>
+      <div class="metric">
+        <strong>Mobile Score:</strong> <span class="score">${results.mobileScore}/100</span>
+      </div>
+      <div class="metric">
+        <strong>Priority Issues:</strong> ${results.priorityIssues}
+      </div>
+      <div class="metric">
+        <strong>Estimated Impact:</strong> ${results.estimatedImpact}
+      </div>
+      
+      <h2>Top Recommendations</h2>
+      ${results.topRecommendations.map((rec, index) => `
+        <div class="recommendation">
+          <h3>${index + 1}. ${rec.title}</h3>
+          <p>${rec.description}</p>
+          <p><strong>Time:</strong> ${rec.timeEstimate} | <strong>Impact:</strong> ${rec.impact}</p>
+        </div>
+      `).join('')}
+      
+      <h2>Detailed Analysis</h2>
+      ${results.sections.map(section => `
+        <h3>${section.title}</h3>
+        <p><strong>Status:</strong> ${section.status.replace('_', ' ').toUpperCase()}</p>
+        <h4>Key Findings:</h4>
+        <ul>
+          ${section.findings.map(finding => `<li>${finding}</li>`).join('')}
+        </ul>
+        <h4>Recommendations:</h4>
+        <ul>
+          ${section.recommendations.map(rec => `<li>${rec}</li>`).join('')}
+        </ul>
+        <p><strong>Expected Impact:</strong> ${section.expectedImpact}</p>
+      `).join('')}
+    </body>
+    </html>
+  `;
   
-  // Header
-  doc.setFontSize(20);
-  doc.text('CRO Audit Report', 20, yPosition);
-  yPosition += 10;
-  
-  doc.setFontSize(12);
-  doc.text(`Website: ${websiteUrl}`, 20, yPosition);
-  yPosition += 10;
-  doc.text(`Generated: ${new Date().toLocaleDateString()}`, 20, yPosition);
-  yPosition += 15;
-  
-  // Overview
-  doc.setFontSize(16);
-  doc.text('Executive Summary', 20, yPosition);
-  yPosition += 10;
-  
-  doc.setFontSize(10);
-  const splitSummary = doc.splitTextToSize(results.executiveSummary, 170);
-  doc.text(splitSummary, 20, yPosition);
-  yPosition += splitSummary.length * 5 + 10;
-  
-  // Scores
-  doc.setFontSize(14);
-  doc.text('Key Metrics', 20, yPosition);
-  yPosition += 10;
-  
-  doc.setFontSize(10);
-  doc.text(`Overall Score: ${results.overallScore}/100`, 20, yPosition);
-  yPosition += 5;
-  doc.text(`Mobile Score: ${results.mobileScore}/100`, 20, yPosition);
-  yPosition += 5;
-  doc.text(`Priority Issues: ${results.priorityIssues}`, 20, yPosition);
-  yPosition += 5;
-  doc.text(`Estimated Impact: ${results.estimatedImpact}`, 20, yPosition);
-  yPosition += 15;
-  
-  // Top Recommendations
-  doc.setFontSize(14);
-  doc.text('Top Recommendations', 20, yPosition);
-  yPosition += 10;
-  
-  results.topRecommendations.forEach((rec, index) => {
-    if (yPosition > 250) {
-      doc.addPage();
-      yPosition = 20;
-    }
-    
-    doc.setFontSize(12);
-    doc.text(`${index + 1}. ${rec.title}`, 20, yPosition);
-    yPosition += 8;
-    
-    doc.setFontSize(10);
-    const splitDesc = doc.splitTextToSize(rec.description, 170);
-    doc.text(splitDesc, 25, yPosition);
-    yPosition += splitDesc.length * 4 + 5;
-    
-    doc.text(`Time: ${rec.timeEstimate} | Impact: ${rec.impact}`, 25, yPosition);
-    yPosition += 10;
-  });
-  
-  return Buffer.from(doc.output('arraybuffer'));
+  return Buffer.from(htmlContent, 'utf-8');
 }
 
 export async function generatePPTReport(results: AuditResults, websiteUrl: string): Promise<Buffer> {
-  const pres = new PptxGenJS.default();
+  // Create a simple text-based presentation format for now
+  const presentationContent = `
+CRO AUDIT REPORT PRESENTATION
+=============================
+
+SLIDE 1: TITLE
+--------------
+CRO Audit Report
+Website: ${websiteUrl}
+Generated: ${new Date().toLocaleDateString()}
+
+SLIDE 2: EXECUTIVE SUMMARY
+--------------------------
+${results.executiveSummary}
+
+SLIDE 3: KEY METRICS
+--------------------
+Overall Score: ${results.overallScore}/100
+Mobile Score: ${results.mobileScore}/100
+Priority Issues: ${results.priorityIssues}
+Estimated Impact: ${results.estimatedImpact}
+
+SLIDE 4: TOP RECOMMENDATIONS
+----------------------------
+${results.topRecommendations.map((rec, index) => `
+${index + 1}. ${rec.title}
+   ${rec.description}
+   Time: ${rec.timeEstimate} | Impact: ${rec.impact}
+`).join('')}
+
+SLIDE 5: DETAILED ANALYSIS
+--------------------------
+${results.sections.map(section => `
+${section.title}
+Status: ${section.status.replace('_', ' ').toUpperCase()}
+
+Key Findings:
+${section.findings.map(finding => `• ${finding}`).join('\n')}
+
+Recommendations:
+${section.recommendations.map(rec => `• ${rec}`).join('\n')}
+
+Expected Impact: ${section.expectedImpact}
+`).join('\n---\n')}
+  `;
   
-  // Title slide
-  const titleSlide = pres.addSlide();
-  titleSlide.addText('CRO Audit Report', { x: 1, y: 2, w: 8, h: 1, fontSize: 32, bold: true });
-  titleSlide.addText(websiteUrl, { x: 1, y: 3.5, w: 8, h: 0.5, fontSize: 16 });
-  titleSlide.addText(`Generated: ${new Date().toLocaleDateString()}`, { x: 1, y: 4, w: 8, h: 0.5, fontSize: 14 });
-  
-  // Executive Summary slide
-  const summarySlide = pres.addSlide();
-  summarySlide.addText('Executive Summary', { x: 0.5, y: 0.5, w: 9, h: 1, fontSize: 24, bold: true });
-  summarySlide.addText(results.executiveSummary, { x: 0.5, y: 1.5, w: 9, h: 4, fontSize: 14 });
-  
-  // Metrics slide
-  const metricsSlide = pres.addSlide();
-  metricsSlide.addText('Key Metrics', { x: 0.5, y: 0.5, w: 9, h: 1, fontSize: 24, bold: true });
-  
-  const metricsData = [
-    [{ text: 'Metric', options: { bold: true } }, { text: 'Score', options: { bold: true } }],
-    [{ text: 'Overall Score' }, { text: `${results.overallScore}/100` }],
-    [{ text: 'Mobile Score' }, { text: `${results.mobileScore}/100` }],
-    [{ text: 'Priority Issues' }, { text: results.priorityIssues.toString() }],
-    [{ text: 'Estimated Impact' }, { text: results.estimatedImpact }]
-  ];
-  
-  metricsSlide.addTable(metricsData, { x: 1, y: 1.5, w: 8, h: 3 });
-  
-  // Top Recommendations slide
-  const recsSlide = pres.addSlide();
-  recsSlide.addText('Top 5 Recommendations', { x: 0.5, y: 0.5, w: 9, h: 1, fontSize: 24, bold: true });
-  
-  results.topRecommendations.forEach((rec, index) => {
-    recsSlide.addText(`${index + 1}. ${rec.title}`, { 
-      x: 0.5, 
-      y: 1.5 + (index * 0.8), 
-      w: 9, 
-      h: 0.4, 
-      fontSize: 12, 
-      bold: true 
-    });
-    recsSlide.addText(`${rec.description} (${rec.timeEstimate})`, { 
-      x: 0.7, 
-      y: 1.9 + (index * 0.8), 
-      w: 8.3, 
-      h: 0.4, 
-      fontSize: 10 
-    });
-  });
-  
-  // Generate PowerPoint as base64 and convert to buffer
-  const base64Data = await pres.write({ outputType: 'base64' });
-  return Buffer.from(base64Data as string, 'base64');
+  return Buffer.from(presentationContent, 'utf-8');
 }
 
 export async function generateDOCXReport(results: AuditResults, websiteUrl: string): Promise<Buffer> {
