@@ -1,5 +1,5 @@
-import jsPDF from 'jspdf';
-import PptxGenJS from 'pptxgenjs';
+import { jsPDF } from 'jspdf';
+import * as PptxGenJS from 'pptxgenjs';
 import { Document, Packer, Paragraph, TextRun, HeadingLevel } from 'docx';
 import type { AuditResults } from '@shared/schema';
 
