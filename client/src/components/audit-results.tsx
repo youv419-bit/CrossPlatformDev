@@ -1,13 +1,14 @@
 import { useState } from "react";
-import { Calendar, BarChart, Share, Download, Plus, Rocket, ClipboardList, ChevronDown, ChevronRight, CheckCircle, AlertTriangle, XCircle, Lightbulb } from "lucide-react";
+import { Calendar, BarChart, Share, Download, Plus, Rocket, ClipboardList, ChevronDown, ChevronRight, CheckCircle, AlertTriangle, XCircle, Lightbulb, FileText, Presentation, File } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { AuditResults, AuditSection } from "@shared/schema";
 
 interface AuditResultsProps {
-  results: AuditResults;
+  results: AuditResults & { id?: number };
   websiteUrl: string;
   onNewAudit: () => void;
 }
@@ -56,6 +57,24 @@ export default function AuditResults({ results, websiteUrl, onNewAudit }: AuditR
     });
   };
 
+  const handleExportPDF = () => {
+    if (results.id) {
+      window.open(`/api/audits/${results.id}/export/pdf`, '_blank');
+    }
+  };
+
+  const handleExportPPT = () => {
+    if (results.id) {
+      window.open(`/api/audits/${results.id}/export/ppt`, '_blank');
+    }
+  };
+
+  const handleExportDOCX = () => {
+    if (results.id) {
+      window.open(`/api/audits/${results.id}/export/docx`, '_blank');
+    }
+  };
+
   return (
     <div>
       {/* Results Header */}
@@ -85,10 +104,28 @@ export default function AuditResults({ results, websiteUrl, onNewAudit }: AuditR
                 <Share className="mr-2 h-4 w-4" />
                 Share
               </Button>
-              <Button>
-                <Download className="mr-2 h-4 w-4" />
-                Export PDF
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button>
+                    <Download className="mr-2 h-4 w-4" />
+                    Export Report
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem onClick={handleExportPDF}>
+                    <FileText className="mr-2 h-4 w-4" />
+                    Download PDF
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleExportPPT}>
+                    <Presentation className="mr-2 h-4 w-4" />
+                    Download PowerPoint
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleExportDOCX}>
+                    <File className="mr-2 h-4 w-4" />
+                    Download Word Doc
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </CardContent>
@@ -278,10 +315,28 @@ export default function AuditResults({ results, websiteUrl, onNewAudit }: AuditR
               <Calendar className="mr-2 h-4 w-4" />
               Schedule Consultation
             </Button>
-            <Button variant="outline">
-              <Download className="mr-2 h-4 w-4" />
-              Download Full Report
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline">
+                  <Download className="mr-2 h-4 w-4" />
+                  Download Full Report
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onClick={handleExportPDF}>
+                  <FileText className="mr-2 h-4 w-4" />
+                  PDF Report
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExportPPT}>
+                  <Presentation className="mr-2 h-4 w-4" />
+                  PowerPoint Presentation
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExportDOCX}>
+                  <File className="mr-2 h-4 w-4" />
+                  Word Document
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button 
               onClick={onNewAudit}
               className="bg-green-600 hover:bg-green-700 text-white"

@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import multer from "multer";
 import { storage } from "./storage";
 import { generateCROAudit, analyzeScreenshot } from "./services/openai";
+import { generatePDFReport, generatePPTReport, generateDOCXReport } from "./services/export";
 import { auditRequestSchema } from "@shared/schema";
 
 const upload = multer({ 
@@ -81,6 +82,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching audits:", error);
       res.status(500).json({ message: "Failed to fetch audits" });
+    }
+  });
+
+  // Export audit as PDF
+  app.get("/api/audits/:id/export/pdf", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const audit = await storage.getAudit(id);
+      
+      if (!audit || !audit.auditResults) {
+        return res.status(404).json({ message: "Audit not found" });
+      }
+
+      const pdfBuffer = await generatePDFReport(audit.auditResults as any, audit.websiteUrl);
+      
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="CRO-Audit-${audit.websiteUrl.replace(/https?:\/\//, '').replace(/[^a-zA-Z0-9]/g, '-')}.pdf"`);
+      res.send(pdfBuffer);
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      res.status(500).json({ message: "Failed to generate PDF report" });
+    }
+  });
+
+  // Export audit as PowerPoint
+  app.get("/api/audits/:id/export/ppt", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const audit = await storage.getAudit(id);
+      
+      if (!audit || !audit.auditResults) {
+        return res.status(404).json({ message: "Audit not found" });
+      }
+
+      const pptBuffer = await generatePPTReport(audit.auditResults as any, audit.websiteUrl);
+      
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+      res.setHeader('Content-Disposition', `attachment; filename="CRO-Audit-${audit.websiteUrl.replace(/https?:\/\//, '').replace(/[^a-zA-Z0-9]/g, '-')}.pptx"`);
+      res.send(pptBuffer);
+    } catch (error) {
+      console.error("Error generating PowerPoint:", error);
+      res.status(500).json({ message: "Failed to generate PowerPoint report" });
+    }
+  });
+
+  // Export audit as Word document
+  app.get("/api/audits/:id/export/docx", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const audit = await storage.getAudit(id);
+      
+      if (!audit || !audit.auditResults) {
+        return res.status(404).json({ message: "Audit not found" });
+      }
+
+      const docxBuffer = await generateDOCXReport(audit.auditResults as any, audit.websiteUrl);
+      
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      res.setHeader('Content-Disposition', `attachment; filename="CRO-Audit-${audit.websiteUrl.replace(/https?:\/\//, '').replace(/[^a-zA-Z0-9]/g, '-')}.docx"`);
+      res.send(docxBuffer);
+    } catch (error) {
+      console.error("Error generating Word document:", error);
+      res.status(500).json({ message: "Failed to generate Word document" });
     }
   });
 

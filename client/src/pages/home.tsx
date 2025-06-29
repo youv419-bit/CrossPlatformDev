@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChartLine, History, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Link } from "wouter";
 import AuditForm from "@/components/audit-form";
 import AuditResults from "@/components/audit-results";
 import LoadingState from "@/components/loading-state";
@@ -16,7 +17,7 @@ export default function Home() {
     setCurrentView('loading');
   };
 
-  const handleAuditComplete = (results: AuditResultsType) => {
+  const handleAuditComplete = (results: AuditResultsType & { id?: number }) => {
     setAuditResults(results);
     setCurrentView('results');
   };
@@ -43,10 +44,12 @@ export default function Home() {
               </div>
             </div>
             <div className="flex items-center space-x-4">
-              <Button variant="ghost" className="text-gray-600 hover:text-gray-900">
-                <History className="mr-2 h-4 w-4" />
-                Audit History
-              </Button>
+              <Link href="/history">
+                <Button variant="ghost" className="text-gray-600 hover:text-gray-900">
+                  <History className="mr-2 h-4 w-4" />
+                  Audit History
+                </Button>
+              </Link>
               <Button className="bg-primary text-white hover:bg-blue-700">
                 <User className="mr-2 h-4 w-4" />
                 Account

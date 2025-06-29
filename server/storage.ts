@@ -18,8 +18,15 @@ export class MemStorage implements IStorage {
   async createAudit(insertAudit: InsertAudit): Promise<Audit> {
     const id = this.currentId++;
     const audit: Audit = { 
-      ...insertAudit, 
-      id, 
+      id,
+      websiteUrl: insertAudit.websiteUrl,
+      businessContext: insertAudit.businessContext || null,
+      screenshotData: insertAudit.screenshotData || null,
+      auditResults: insertAudit.auditResults || null,
+      overallScore: insertAudit.overallScore || null,
+      priorityIssues: insertAudit.priorityIssues || null,
+      mobileScore: insertAudit.mobileScore || null,
+      estimatedImpact: insertAudit.estimatedImpact || null,
       createdAt: new Date() 
     };
     this.audits.set(id, audit);
