@@ -71,7 +71,7 @@ export async function generatePDFReport(results: AuditResults, websiteUrl: strin
 }
 
 export async function generatePPTReport(results: AuditResults, websiteUrl: string): Promise<Buffer> {
-  const pres = new PptxGenJS();
+  const pres = new PptxGenJS.default();
   
   // Title slide
   const titleSlide = pres.addSlide();
