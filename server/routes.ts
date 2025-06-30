@@ -13,8 +13,11 @@ const upload = multer({
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
-  // Generate CRO Audit
-  app.post("/api/audits", upload.single("screenshot"), async (req, res) => {
+  // Generate CRO Audit with file and screenshot support
+  app.post("/api/audits", upload.fields([
+    { name: 'screenshot', maxCount: 5 },
+    { name: 'files', maxCount: 3 }
+  ]), async (req, res) => {
     try {
       const { websiteUrl, businessContext } = auditRequestSchema.parse(req.body);
       
@@ -63,17 +66,24 @@ Week 4: Performance optimization and cross-browser testing
 Expected conversion improvement: 35-50% across all devices with proper implementation`
       };
       
-      let screenshotAnalysis = screenshotData.visualAnalysis;
-      if (req.file) {
-        const base64Image = req.file.buffer.toString('base64');
-        const uploadedAnalysis = await analyzeScreenshot(base64Image);
-        screenshotAnalysis += `\n\nADDITIONAL UPLOADED SCREENSHOT ANALYSIS:\n${uploadedAnalysis}`;
-      }
+      // Extract uploaded files and screenshots
+      const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+      const screenshots = files?.screenshot || [];
+      const uploadedFiles = files?.files || [];
+      
+      console.log(`Processing audit request:`, {
+        url: websiteUrl,
+        screenshots: screenshots.length,
+        files: uploadedFiles.length,
+        fileTypes: uploadedFiles.map(f => f.originalname)
+      });
 
       const auditResults = await generateCROAudit(
         websiteUrl, 
         businessContext || "", 
-        screenshotAnalysis
+        screenshotData.visualAnalysis,
+        screenshots,
+        uploadedFiles
       );
       
       // Enhance audit results with advanced visual analysis

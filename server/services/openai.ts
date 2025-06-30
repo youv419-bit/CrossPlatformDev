@@ -2,6 +2,8 @@ import OpenAI from "openai";
 import { chromium } from 'playwright';
 import fs from 'fs';
 import path from 'path';
+import { screenshotAnalyzer } from './screenshot-analyzer.js';
+import { fileAnalyzer } from './file-analyzer.js';
 import type { AuditResults } from "../../shared/schema.js";
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
@@ -132,16 +134,109 @@ function generateDemoAudit(websiteURL: string): any {
 export async function generateCROAudit(
   websiteURL: string, 
   userContext: string = "", 
-  screenshotText: string = ""
+  screenshotText: string = "",
+  screenshots?: Express.Multer.File[],
+  uploadedFiles?: Express.Multer.File[]
 ): Promise<any> {
-  const prompt = `
-You are a world-class Conversion Rate Optimization (CRO) expert with advanced knowledge in UX/UI, SEO, and digital persuasion. You are hired to perform a premium CRO audit on the following website.
+  // Step 1: Capture real multi-device screenshots with visual analysis
+  console.log(`Generating comprehensive CRO audit for: ${websiteURL}`);
+  console.log(`Business context: ${userContext || 'None provided'}`);
+  console.log(`Screenshots provided: ${screenshots?.length || 0}`);
+  console.log(`Files uploaded: ${uploadedFiles?.length || 0}`);
 
-🔎 Website URL: ${websiteURL}
-📝 Business Context (if provided): ${userContext}
-🖼 Screenshot Insight (optional): ${screenshotText}
+  let visualAnalysis: any = null;
+  try {
+    console.log('Capturing multi-device screenshots with pixel-perfect analysis...');
+    visualAnalysis = await screenshotAnalyzer.captureMultiDeviceScreenshots(websiteURL);
+    console.log(`Screenshots captured: ${visualAnalysis.screenshots.length} devices`);
+    console.log(`Critical issues found: ${visualAnalysis.criticalIssues}`);
+  } catch (error) {
+    console.error('Screenshot capture failed:', error);
+  }
 
-Your task is to return a **highly detailed, actionable audit** with expert-level recommendations in clear, structured sections. Each section must offer valuable insights that founders, marketers, or web designers can immediately apply.
+  // Step 2: Analyze uploaded files for UX issues
+  let fileAnalysisResults: any[] = [];
+  if (uploadedFiles && uploadedFiles.length > 0) {
+    console.log('Analyzing uploaded PDF/Word/PowerPoint files...');
+    for (const file of uploadedFiles) {
+      try {
+        const tempPath = `/tmp/${file.originalname}`;
+        fs.writeFileSync(tempPath, file.buffer);
+        const analysis = await fileAnalyzer.analyzeUploadedFile(tempPath, file.originalname);
+        fileAnalysisResults.push(analysis);
+        fs.unlinkSync(tempPath); // Clean up
+        console.log(`Analyzed ${file.originalname}: UX Score ${analysis.uxScore}/100`);
+      } catch (error) {
+        console.error(`Error analyzing file ${file.originalname}:`, error);
+      }
+    }
+  }
+
+  let prompt = `You are a world-class CRO expert analyzing REAL website data. Base ALL recommendations on ACTUAL findings from the data below.
+
+Website URL: ${websiteURL}
+Business Context: ${userContext}
+Additional Screenshots: ${screenshotText}
+
+CRITICAL: Use ONLY the real data provided below. No generic recommendations.`;
+
+  // Add real visual analysis data to prompt
+  if (visualAnalysis && visualAnalysis.screenshots.length > 0) {
+    prompt += `\n\nREAL MULTI-DEVICE SCREENSHOT ANALYSIS:`;
+    prompt += `\nOverall Visual Score: ${visualAnalysis.overallScore}/100`;
+    prompt += `\nCritical Issues Found: ${visualAnalysis.criticalIssues}`;
+    
+    visualAnalysis.screenshots.forEach((screenshot: any) => {
+      prompt += `\n\n${screenshot.device} (${screenshot.width}x${screenshot.height}):`;
+      prompt += `\n  Score: ${screenshot.score}/100`;
+      prompt += `\n  Issues Found: ${screenshot.issues.length}`;
+      
+      screenshot.issues.forEach((issue: any) => {
+        prompt += `\n  CRITICAL: ${issue.type.toUpperCase()}: ${issue.description}`;
+        prompt += `\n     Severity: ${issue.severity}`;
+        prompt += `\n     Location: x:${issue.coordinates.x}px, y:${issue.coordinates.y}px`;
+        prompt += `\n     Size: ${issue.coordinates.width}x${issue.coordinates.height}px`;
+        prompt += `\n     Fix: ${issue.recommendation}`;
+      });
+    });
+  }
+
+  // Add file analysis data to prompt  
+  if (fileAnalysisResults.length > 0) {
+    prompt += `\n\nUPLOADED FILE ANALYSIS:`;
+    fileAnalysisResults.forEach(file => {
+      prompt += `\n\n${file.filename} (${file.fileType}):`;
+      prompt += `\n  UX Score: ${file.uxScore}/100`;
+      prompt += `\n  Content Preview: ${file.extractedText.substring(0, 300)}...`;
+      prompt += `\n  Issues Found: ${file.visualIssues.length}`;
+      
+      file.visualIssues.forEach((issue: any) => {
+        prompt += `\n  CRITICAL: ${issue.type.toUpperCase()}: ${issue.description}`;
+        prompt += `\n     Severity: ${issue.severity}`;
+        prompt += `\n     Fix: ${issue.recommendation}`;
+        if (issue.page) prompt += `\n     Page: ${issue.page}`;
+      });
+    });
+  }
+
+  // Add user-provided screenshots analysis
+  if (screenshots && screenshots.length > 0) {
+    prompt += `\n\nUSER-PROVIDED SCREENSHOTS:`;
+    for (let i = 0; i < screenshots.length; i++) {
+      const screenshot = screenshots[i];
+      const base64Image = screenshot.buffer.toString('base64');
+      
+      try {
+        const imageAnalysis = await analyzeScreenshot(base64Image);
+        prompt += `\n\nScreenshot ${i + 1} Analysis:\n${imageAnalysis}`;
+      } catch (error) {
+        console.error(`Error analyzing screenshot ${i + 1}:`, error);
+        prompt += `\n\nScreenshot ${i + 1}: Analysis unavailable`;
+      }
+    }
+  }
+
+  prompt += `\n\nYour task is to return a highly detailed, actionable audit based ONLY on the real data above. Each section must offer specific insights from the actual analysis, not generic advice.
 
 🧩 Structure your audit into the following sections:
 

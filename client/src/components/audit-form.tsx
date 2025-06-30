@@ -18,7 +18,8 @@ interface AuditFormProps {
 
 export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedScreenshots, setSelectedScreenshots] = useState<File[]>([]);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const { toast } = useToast();
 
   const form = useForm<AuditRequest>({
@@ -29,19 +30,65 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
     },
   });
 
-  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
+  const handleScreenshotSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    const validFiles = files.filter(file => {
       if (file.size > 10 * 1024 * 1024) {
         toast({
           title: "File too large",
-          description: "Please select a file smaller than 10MB",
+          description: `${file.name} is too large. Please select files smaller than 10MB`,
           variant: "destructive",
         });
-        return;
+        return false;
       }
-      setSelectedFile(file);
-    }
+      if (!file.type.startsWith('image/')) {
+        toast({
+          title: "Invalid file type",
+          description: `${file.name} is not an image file`,
+          variant: "destructive",
+        });
+        return false;
+      }
+      return true;
+    });
+    
+    setSelectedScreenshots(prev => [...prev, ...validFiles].slice(0, 5)); // Max 5 screenshots
+  };
+
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    const validFiles = files.filter(file => {
+      if (file.size > 10 * 1024 * 1024) {
+        toast({
+          title: "File too large",
+          description: `${file.name} is too large. Please select files smaller than 10MB`,
+          variant: "destructive",
+        });
+        return false;
+      }
+      
+      const validTypes = ['.pdf', '.docx', '.pptx'];
+      const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase();
+      if (!validTypes.includes(fileExtension)) {
+        toast({
+          title: "Invalid file type",
+          description: `${file.name} must be PDF, Word, or PowerPoint format`,
+          variant: "destructive",
+        });
+        return false;
+      }
+      return true;
+    });
+    
+    setSelectedFiles(prev => [...prev, ...validFiles].slice(0, 3)); // Max 3 files
+  };
+
+  const removeScreenshot = (index: number) => {
+    setSelectedScreenshots(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const removeFile = (index: number) => {
+    setSelectedFiles(prev => prev.filter((_, i) => i !== index));
   };
 
   const onSubmit = async (data: AuditRequest) => {
@@ -54,9 +101,15 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
       if (data.businessContext) {
         formData.append("businessContext", data.businessContext);
       }
-      if (selectedFile) {
-        formData.append("screenshot", selectedFile);
-      }
+      // Add multiple screenshots
+      selectedScreenshots.forEach(file => {
+        formData.append("screenshot", file);
+      });
+      
+      // Add multiple files (PDF/Word/PowerPoint)
+      selectedFiles.forEach(file => {
+        formData.append("files", file);
+      });
 
       const response = await fetch("/api/audits", {
         method: "POST",
@@ -163,13 +216,16 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
                 <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-primary transition-colors">
                   <CloudUpload className="mx-auto h-12 w-12 text-gray-400 mb-4" />
                   <p className="text-gray-600 mb-2">
-                    {selectedFile ? selectedFile.name : "Upload a screenshot for visual analysis"}
+                    {selectedScreenshots.length > 0 
+                      ? `${selectedScreenshots.length} screenshot(s) selected` 
+                      : "Upload screenshots for visual analysis (up to 5)"}
                   </p>
-                  <p className="text-sm text-gray-500 mb-4">Supports PNG, JPG up to 10MB</p>
+                  <p className="text-sm text-gray-500 mb-4">Supports PNG, JPG up to 10MB each</p>
                   <input
                     type="file"
                     accept="image/*"
-                    onChange={handleFileSelect}
+                    multiple
+                    onChange={handleScreenshotSelect}
                     className="hidden"
                     id="screenshot-upload"
                   />
@@ -181,6 +237,81 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
                     Choose File
                   </Button>
                 </div>
+              </div>
+
+              {/* File Upload Section */}
+              <div>
+                <label className="block text-sm font-semibold text-gray-900 mb-2">
+                  <Image className="mr-2 h-4 w-4 text-primary inline" />
+                  Document Analysis <span className="text-gray-600 font-normal">(Optional)</span>
+                </label>
+                <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-primary transition-colors">
+                  <CloudUpload className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+                  <p className="text-gray-600 mb-2">
+                    {selectedFiles.length > 0 
+                      ? `${selectedFiles.length} file(s) selected for analysis` 
+                      : "Upload PDF, Word, or PowerPoint files for content analysis (up to 3)"}
+                  </p>
+                  <p className="text-sm text-gray-500 mb-4">Supports .pdf, .docx, .pptx up to 10MB each</p>
+                  <input
+                    type="file"
+                    accept=".pdf,.docx,.pptx"
+                    multiple
+                    onChange={handleFileSelect}
+                    className="hidden"
+                    id="file-upload"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => document.getElementById('file-upload')?.click()}
+                    className="mr-2"
+                  >
+                    Choose Files
+                  </Button>
+                </div>
+                
+                {/* Display selected files */}
+                {selectedFiles.length > 0 && (
+                  <div className="mt-4 space-y-2">
+                    <p className="text-sm font-medium text-gray-700">Selected Files:</p>
+                    {selectedFiles.map((file, index) => (
+                      <div key={index} className="flex items-center justify-between bg-gray-50 p-2 rounded">
+                        <span className="text-sm text-gray-600">{file.name}</span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeFile(index)}
+                          className="text-red-600 hover:text-red-800"
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                
+                {/* Display selected screenshots */}
+                {selectedScreenshots.length > 0 && (
+                  <div className="mt-4 space-y-2">
+                    <p className="text-sm font-medium text-gray-700">Selected Screenshots:</p>
+                    {selectedScreenshots.map((file, index) => (
+                      <div key={index} className="flex items-center justify-between bg-gray-50 p-2 rounded">
+                        <span className="text-sm text-gray-600">{file.name}</span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeScreenshot(index)}
+                          className="text-red-600 hover:text-red-800"
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Submit Button */}
