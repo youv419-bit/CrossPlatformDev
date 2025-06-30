@@ -4,6 +4,7 @@ import multer from "multer";
 import { storage } from "./storage";
 import { generateCROAudit, analyzeScreenshot } from "./services/openai";
 import { generateProfessionalPDF, generateProfessionalDOCX, generateProfessionalPPTX } from "./services/professional-export";
+import { generateEnhancedPDFReport } from "./services/enhanced-pdf-export";
 import { auditRequestSchema } from "@shared/schema";
 
 const upload = multer({ 
@@ -174,7 +175,7 @@ Expected conversion improvement: 35-50% across all devices with proper implement
         return res.status(404).json({ message: "Audit not found" });
       }
 
-      const pdfBuffer = await generateProfessionalPDF(audit.auditResults as any, audit.websiteUrl);
+      const pdfBuffer = await generateEnhancedPDFReport(audit.auditResults as any, audit.websiteUrl);
       
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="CRO-Audit-${audit.websiteUrl.replace(/https?:\/\//, '').replace(/[^a-zA-Z0-9]/g, '-')}.pdf"`);

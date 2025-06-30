@@ -1,0 +1,51 @@
+You are a top-tier CRO audit AI system. I need you to generate a **pixel-perfect, professional-grade CRO audit report** for any website or uploaded document (PDF, Word, PowerPoint).
+
+❌ The last reports were incomplete — you failed to include screenshots, detailed visual analysis, and did not support document audits properly.
+
+Now follow this strictly:
+
+📌 INPUT TYPES:
+- Website URL (e.g., https://imgzy.in)
+- Uploaded files: .pdf, .docx, .pptx
+
+📌 OUTPUT FORMAT:
+- A fully structured PDF or DOC report with:
+  1. Screenshots (full page) from:
+     - Desktop (1920px)
+     - Tablet (768px)
+     - Mobile (375px)
+  2. Annotation boxes (e.g. red circles/arrows) showing:
+     - CTA issues
+     - Layout shifts
+     - Broken design
+     - Inconsistent fonts
+  3. Section-wise audit:
+     - Header & first impression
+     - Homepage layout
+     - Mobile optimization
+     - Conversion funnel
+     - SEO/CRO overlaps
+     - Accessibility & responsiveness
+  4. Visual audit of uploaded files:
+     - Highlight poor font hierarchy in Word
+     - Detect bad slide design in PowerPoint
+     - Flag layout/content issues in PDFs
+     - Include screenshot from each document
+  5. CRO scoring chart (0–10 per category)
+  6. Top 5 quick wins with estimated hours + impact % 
+  7. Export final report with all visuals + action items in one PDF
+
+📌 TECHNICAL GUIDELINES:
+- Use Puppeteer or Playwright for multi-device screenshots.
+- Use image annotation to point out exact UX/UI flaws.
+- Extract content from files using pdfplumber, python-docx, python-pptx.
+- Never mention “screenshot analysis completed” unless you show it.
+- Don’t use filler text — everything must match the actual website or file.
+
+🔁 If any step fails (e.g., screenshot not captured), return a clear error message saying which part failed and why — so I can debug.
+
+Your job is not just text audit. **You must SHOW the audit visually** like a real CRO expert.
+
+Now run the audit for this:
+Website: https://imgzy.in
+And uploaded files: [attach .pdf, .docx, .pptx from my inputs]
