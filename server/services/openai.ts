@@ -2,8 +2,7 @@ import OpenAI from "openai";
 import { chromium } from 'playwright';
 import fs from 'fs';
 import path from 'path';
-import { screenshotAnalyzer } from './screenshot-analyzer.js';
-import { fileAnalyzer } from './file-analyzer.js';
+import { unifiedAuditSystem } from './unified-audit-system.js';
 import type { AuditResults } from "../../shared/schema.js";
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
@@ -138,41 +137,27 @@ export async function generateCROAudit(
   screenshots?: Express.Multer.File[],
   uploadedFiles?: Express.Multer.File[]
 ): Promise<any> {
-  // Step 1: Capture real multi-device screenshots with visual analysis
-  console.log(`Generating comprehensive CRO audit for: ${websiteURL}`);
+  // Generate comprehensive audit with real screenshots and file analysis
+  console.log(`Generating comprehensive visual CRO audit for: ${websiteURL}`);
   console.log(`Business context: ${userContext || 'None provided'}`);
   console.log(`Screenshots provided: ${screenshots?.length || 0}`);
   console.log(`Files uploaded: ${uploadedFiles?.length || 0}`);
 
-  let visualAnalysis: any = null;
+  let comprehensiveAnalysis: any = null;
   try {
-    console.log('Capturing multi-device screenshots with pixel-perfect analysis...');
-    visualAnalysis = await screenshotAnalyzer.captureMultiDeviceScreenshots(websiteURL);
-    console.log(`Screenshots captured: ${visualAnalysis.screenshots.length} devices`);
-    console.log(`Critical issues found: ${visualAnalysis.criticalIssues}`);
+    console.log('Starting unified audit system with real screenshot capture...');
+    comprehensiveAnalysis = await unifiedAuditSystem.generateComprehensiveAudit(
+      websiteURL, 
+      userContext || '',
+      uploadedFiles
+    );
+    console.log(`Analysis complete: ${comprehensiveAnalysis.pixelPerfectFindings.length} pixel-perfect issues found`);
+    console.log(`Overall score: ${comprehensiveAnalysis.sectionScores.overallScore}/10`);
   } catch (error) {
-    console.error('Screenshot capture failed:', error);
+    console.error('Comprehensive analysis failed:', error);
   }
 
-  // Step 2: Analyze uploaded files for UX issues
-  let fileAnalysisResults: any[] = [];
-  if (uploadedFiles && uploadedFiles.length > 0) {
-    console.log('Analyzing uploaded PDF/Word/PowerPoint files...');
-    for (const file of uploadedFiles) {
-      try {
-        const tempPath = `/tmp/${file.originalname}`;
-        fs.writeFileSync(tempPath, file.buffer);
-        const analysis = await fileAnalyzer.analyzeUploadedFile(tempPath, file.originalname);
-        fileAnalysisResults.push(analysis);
-        fs.unlinkSync(tempPath); // Clean up
-        console.log(`Analyzed ${file.originalname}: UX Score ${analysis.uxScore}/100`);
-      } catch (error) {
-        console.error(`Error analyzing file ${file.originalname}:`, error);
-      }
-    }
-  }
-
-  let prompt = `You are a world-class CRO expert analyzing REAL website data. Base ALL recommendations on ACTUAL findings from the data below.
+  let prompt = `You are a world-class CRO expert analyzing REAL pixel-perfect website data. Base ALL recommendations on ACTUAL findings below.
 
 Website URL: ${websiteURL}
 Business Context: ${userContext}
@@ -180,43 +165,56 @@ Additional Screenshots: ${screenshotText}
 
 CRITICAL: Use ONLY the real data provided below. No generic recommendations.`;
 
-  // Add real visual analysis data to prompt
-  if (visualAnalysis && visualAnalysis.screenshots.length > 0) {
-    prompt += `\n\nREAL MULTI-DEVICE SCREENSHOT ANALYSIS:`;
-    prompt += `\nOverall Visual Score: ${visualAnalysis.overallScore}/100`;
-    prompt += `\nCritical Issues Found: ${visualAnalysis.criticalIssues}`;
+  // Add comprehensive analysis data to prompt
+  if (comprehensiveAnalysis) {
+    prompt += `\n\nREAL COMPREHENSIVE VISUAL ANALYSIS:`;
+    prompt += `\nOverall Score: ${comprehensiveAnalysis.sectionScores.overallScore}/10`;
+    prompt += `\nMobile UX: ${comprehensiveAnalysis.sectionScores.mobileUX}/10`;
+    prompt += `\nDesktop UX: ${comprehensiveAnalysis.sectionScores.desktopUX}/10`;
+    prompt += `\nCTA Effectiveness: ${comprehensiveAnalysis.sectionScores.ctaEffectiveness}/10`;
+    prompt += `\nPixel-Perfect Issues Found: ${comprehensiveAnalysis.pixelPerfectFindings.length}`;
     
-    visualAnalysis.screenshots.forEach((screenshot: any) => {
-      prompt += `\n\n${screenshot.device} (${screenshot.width}x${screenshot.height}):`;
-      prompt += `\n  Score: ${screenshot.score}/100`;
-      prompt += `\n  Issues Found: ${screenshot.issues.length}`;
-      
-      screenshot.issues.forEach((issue: any) => {
-        prompt += `\n  CRITICAL: ${issue.type.toUpperCase()}: ${issue.description}`;
-        prompt += `\n     Severity: ${issue.severity}`;
-        prompt += `\n     Location: x:${issue.coordinates.x}px, y:${issue.coordinates.y}px`;
-        prompt += `\n     Size: ${issue.coordinates.width}x${issue.coordinates.height}px`;
-        prompt += `\n     Fix: ${issue.recommendation}`;
-      });
+    prompt += `\n\nPIXEL-PERFECT FINDINGS:`;
+    comprehensiveAnalysis.pixelPerfectFindings.forEach((finding: any) => {
+      prompt += `\n\nCRITICAL ISSUE: ${finding.type.toUpperCase()}`;
+      prompt += `\nDescription: ${finding.description}`;
+      prompt += `\nSeverity: ${finding.severity}`;
+      prompt += `\nLocation: ${finding.location}`;
+      if (finding.coordinates) {
+        prompt += `\nCoordinates: x:${finding.coordinates.x}px, y:${finding.coordinates.y}px`;
+        prompt += `\nSize: ${finding.coordinates.width}×${finding.coordinates.height}px`;
+      }
+      prompt += `\nScore Impact: ${finding.score}/10`;
+      prompt += `\nSpecific Fix: ${finding.recommendation}`;
     });
-  }
 
-  // Add file analysis data to prompt  
-  if (fileAnalysisResults.length > 0) {
-    prompt += `\n\nUPLOADED FILE ANALYSIS:`;
-    fileAnalysisResults.forEach(file => {
-      prompt += `\n\n${file.filename} (${file.fileType}):`;
-      prompt += `\n  UX Score: ${file.uxScore}/100`;
-      prompt += `\n  Content Preview: ${file.extractedText.substring(0, 300)}...`;
-      prompt += `\n  Issues Found: ${file.visualIssues.length}`;
-      
-      file.visualIssues.forEach((issue: any) => {
-        prompt += `\n  CRITICAL: ${issue.type.toUpperCase()}: ${issue.description}`;
-        prompt += `\n     Severity: ${issue.severity}`;
-        prompt += `\n     Fix: ${issue.recommendation}`;
-        if (issue.page) prompt += `\n     Page: ${issue.page}`;
+    // Add file analysis if available
+    if (comprehensiveAnalysis.fileAnalysis.length > 0) {
+      prompt += `\n\nFILE ANALYSIS RESULTS:`;
+      comprehensiveAnalysis.fileAnalysis.forEach((file: any) => {
+        prompt += `\n\nFile: ${file.filename} (${file.type})`;
+        prompt += `\nFindings: ${file.findings.length} issues`;
+        file.findings.forEach((finding: any) => {
+          prompt += `\n  - ${finding.type}: ${finding.description}`;
+          prompt += `\n    Location: ${finding.location}`;
+          prompt += `\n    Score: ${finding.score}/10`;
+          prompt += `\n    Fix: ${finding.recommendation}`;
+        });
       });
-    });
+    }
+
+    // Add unified recommendations
+    if (comprehensiveAnalysis.unifiedRecommendations.length > 0) {
+      prompt += `\n\nUNIFIED RECOMMENDATIONS FROM ANALYSIS:`;
+      comprehensiveAnalysis.unifiedRecommendations.forEach((rec: any, index: number) => {
+        prompt += `\n\n${index + 1}. ${rec.title}`;
+        prompt += `\nPriority: ${rec.priority}`;
+        prompt += `\nTime: ${rec.timeEstimate}`;
+        prompt += `\nImpact: ${rec.impact}`;
+        prompt += `\nLocation: ${rec.specificLocation}`;
+        prompt += `\nDescription: ${rec.description}`;
+      });
+    }
   }
 
   // Add user-provided screenshots analysis
@@ -236,7 +234,7 @@ CRITICAL: Use ONLY the real data provided below. No generic recommendations.`;
     }
   }
 
-  prompt += `\n\nYour task is to return a highly detailed, actionable audit based ONLY on the real data above. Each section must offer specific insights from the actual analysis, not generic advice.
+  prompt += `\n\nYour task: Create a comprehensive audit report based ONLY on the real pixel-perfect findings above. Include specific coordinates, scores, and actionable fixes tied to the actual visual issues found.
 
 🧩 Structure your audit into the following sections:
 
