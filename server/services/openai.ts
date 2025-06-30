@@ -3,6 +3,7 @@ import { chromium } from 'playwright';
 import fs from 'fs';
 import path from 'path';
 import { unifiedAuditSystem } from './unified-audit-system.js';
+import { comprehensiveAuditSystem } from './comprehensive-audit-system.js';
 import type { AuditResults } from "../../shared/schema.js";
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
@@ -145,16 +146,38 @@ export async function generateCROAudit(
 
   let comprehensiveAnalysis: any = null;
   try {
-    console.log('Starting unified audit system with real screenshot capture...');
-    comprehensiveAnalysis = await unifiedAuditSystem.generateComprehensiveAudit(
-      websiteURL, 
-      userContext || '',
-      uploadedFiles
-    );
-    console.log(`Analysis complete: ${comprehensiveAnalysis.pixelPerfectFindings.length} pixel-perfect issues found`);
-    console.log(`Overall score: ${comprehensiveAnalysis.sectionScores.overallScore}/10`);
+    console.log('🎯 Starting comprehensive pixel-perfect audit system...');
+    
+    // Create comprehensive audit request
+    const auditRequest = {
+      websiteUrl: websiteURL,
+      businessContext: userContext,
+      uploadedFiles: uploadedFiles || [],
+      screenshots: screenshots?.map(s => ({ buffer: Buffer.from(s, 'base64'), filename: 'screenshot.png' })) || []
+    };
+    
+    // Generate comprehensive audit with real screenshots and file analysis
+    comprehensiveAnalysis = await comprehensiveAuditSystem.generatePixelPerfectAudit(auditRequest);
+    
+    console.log(`✅ Comprehensive analysis complete:`);
+    console.log(`- Overall Score: ${comprehensiveAnalysis.overallScores.overallScore}/10`);
+    console.log(`- Mobile UX: ${comprehensiveAnalysis.overallScores.mobileUX}/10`);
+    console.log(`- Screenshot Issues: ${comprehensiveAnalysis.screenshotAnalysis.totalIssues}`);
+    console.log(`- Files Analyzed: ${comprehensiveAnalysis.fileAnalyses.length}`);
+    console.log(`- Visual Proof: ${comprehensiveAnalysis.visualProof.totalVisualElements} elements`);
+    
   } catch (error) {
     console.error('Comprehensive analysis failed:', error);
+    // Fallback to unified system
+    try {
+      comprehensiveAnalysis = await unifiedAuditSystem.generateComprehensiveAudit(
+        websiteURL, 
+        userContext || '',
+        uploadedFiles
+      );
+    } catch (fallbackError) {
+      console.error('Fallback analysis also failed:', fallbackError);
+    }
   }
 
   let prompt = `You are a world-class CRO expert analyzing REAL pixel-perfect website data. Base ALL recommendations on ACTUAL findings below.
@@ -168,33 +191,40 @@ CRITICAL: Use ONLY the real data provided below. No generic recommendations.`;
   // Add comprehensive analysis data to prompt
   if (comprehensiveAnalysis) {
     prompt += `\n\nREAL COMPREHENSIVE VISUAL ANALYSIS:`;
-    prompt += `\nOverall Score: ${comprehensiveAnalysis.sectionScores.overallScore}/10`;
-    prompt += `\nMobile UX: ${comprehensiveAnalysis.sectionScores.mobileUX}/10`;
-    prompt += `\nDesktop UX: ${comprehensiveAnalysis.sectionScores.desktopUX}/10`;
-    prompt += `\nCTA Effectiveness: ${comprehensiveAnalysis.sectionScores.ctaEffectiveness}/10`;
-    prompt += `\nPixel-Perfect Issues Found: ${comprehensiveAnalysis.pixelPerfectFindings.length}`;
+    prompt += `\nOverall Score: ${comprehensiveAnalysis.overallScores.overallScore}/10`;
+    prompt += `\nMobile UX: ${comprehensiveAnalysis.overallScores.mobileUX}/10`;
+    prompt += `\nDesktop UX: ${comprehensiveAnalysis.overallScores.desktopUX}/10`;
+    prompt += `\nCTA Effectiveness: ${comprehensiveAnalysis.overallScores.ctaEffectiveness}/10`;
+    prompt += `\nScreenshot Issues Found: ${comprehensiveAnalysis.screenshotAnalysis.totalIssues}`;
     
-    prompt += `\n\nPIXEL-PERFECT FINDINGS:`;
-    comprehensiveAnalysis.pixelPerfectFindings.forEach((finding: any) => {
-      prompt += `\n\nCRITICAL ISSUE: ${finding.type.toUpperCase()}`;
-      prompt += `\nDescription: ${finding.description}`;
-      prompt += `\nSeverity: ${finding.severity}`;
-      prompt += `\nLocation: ${finding.location}`;
-      if (finding.coordinates) {
-        prompt += `\nCoordinates: x:${finding.coordinates.x}px, y:${finding.coordinates.y}px`;
-        prompt += `\nSize: ${finding.coordinates.width}×${finding.coordinates.height}px`;
-      }
-      prompt += `\nScore Impact: ${finding.score}/10`;
-      prompt += `\nSpecific Fix: ${finding.recommendation}`;
-    });
+    // Add screenshot analysis findings
+    if (comprehensiveAnalysis.screenshotAnalysis.devices) {
+      prompt += `\n\nPIXEL-PERFECT SCREENSHOT FINDINGS:`;
+      comprehensiveAnalysis.screenshotAnalysis.devices.forEach((device: any) => {
+        prompt += `\n\n${device.device.toUpperCase()} ANALYSIS (${device.viewport.width}x${device.viewport.height}):`;
+        prompt += `\nDevice Score: ${device.deviceScore}/10`;
+        device.issues.forEach((issue: any) => {
+          prompt += `\n\nCRITICAL ISSUE: ${issue.type.toUpperCase()}`;
+          prompt += `\nDescription: ${issue.description}`;
+          prompt += `\nSeverity: ${issue.severity}`;
+          if (issue.coordinates) {
+            prompt += `\nCoordinates: x:${issue.coordinates.x}px, y:${issue.coordinates.y}px`;
+            prompt += `\nSize: ${issue.coordinates.width}×${issue.coordinates.height}px`;
+          }
+          prompt += `\nScore Impact: ${issue.score}/10`;
+          prompt += `\nSpecific Fix: ${issue.recommendation}`;
+        });
+      });
+    }
 
     // Add file analysis if available
-    if (comprehensiveAnalysis.fileAnalysis.length > 0) {
+    if (comprehensiveAnalysis.fileAnalyses && comprehensiveAnalysis.fileAnalyses.length > 0) {
       prompt += `\n\nFILE ANALYSIS RESULTS:`;
-      comprehensiveAnalysis.fileAnalysis.forEach((file: any) => {
-        prompt += `\n\nFile: ${file.filename} (${file.type})`;
-        prompt += `\nFindings: ${file.findings.length} issues`;
-        file.findings.forEach((finding: any) => {
+      comprehensiveAnalysis.fileAnalyses.forEach((file: any) => {
+        prompt += `\n\nFile: ${file.filename} (${file.fileType})`;
+        prompt += `\nFindings: ${file.visualIssues.length} issues`;
+        prompt += `\nFile Score: ${file.sectionScores.overallScore}/10`;
+        file.visualIssues.forEach((finding: any) => {
           prompt += `\n  - ${finding.type}: ${finding.description}`;
           prompt += `\n    Location: ${finding.location}`;
           prompt += `\n    Score: ${finding.score}/10`;

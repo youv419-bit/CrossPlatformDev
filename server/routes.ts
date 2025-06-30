@@ -5,6 +5,7 @@ import { storage } from "./storage";
 import { generateCROAudit, analyzeScreenshot } from "./services/openai";
 import { generateProfessionalPDF, generateProfessionalDOCX, generateProfessionalPPTX } from "./services/professional-export";
 import { generateEnhancedPDFReport } from "./services/enhanced-pdf-export";
+import { comprehensiveAuditSystem } from "./services/comprehensive-audit-system";
 import { auditRequestSchema } from "@shared/schema";
 
 const upload = multer({ 
