@@ -54,14 +54,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Enhance audit results with comprehensive visual analysis
       if (comprehensiveAnalysis && comprehensiveAnalysis.overallScores) {
         auditResults.sections.push({
-          title: "🎯 Pixel-Perfect Visual Analysis",
+          title: "Pixel-Perfect Visual Analysis",
           status: "needs_attention" as const,
           findings: [
-            `✅ Real screenshot capture completed: Desktop (1920×1080), Mobile (375×812), Tablet (768×1024)`,
-            `📊 Comprehensive scoring: Overall ${comprehensiveAnalysis.overallScores.overallScore}/10, Mobile UX ${comprehensiveAnalysis.overallScores.mobileUX}/10, Desktop UX ${comprehensiveAnalysis.overallScores.desktopUX}/10`,
-            `🔍 Issues detected: ${comprehensiveAnalysis.screenshotAnalysis?.totalIssues || 0} visual issues with coordinate-based analysis`,
-            `📱 Device-specific performance metrics with pixel-perfect layout evaluation`,
-            `🎨 Visual proof generated with ${comprehensiveAnalysis.visualProof?.totalVisualElements || 0} annotated elements`
+            `Real screenshot capture completed: Desktop (1920×1080), Mobile (375×812), Tablet (768×1024)`,
+            `Comprehensive scoring: Overall ${comprehensiveAnalysis.overallScores.overallScore}/10, Mobile UX ${comprehensiveAnalysis.overallScores.mobileUX}/10, Desktop UX ${comprehensiveAnalysis.overallScores.desktopUX}/10`,
+            `Issues detected: ${comprehensiveAnalysis.screenshotAnalysis?.totalIssues || 0} visual issues with coordinate-based analysis`,
+            `Device-specific performance metrics with pixel-perfect layout evaluation`,
+            `Visual proof generated with ${comprehensiveAnalysis.visualProof?.totalVisualElements || 0} annotated elements`
           ],
           recommendations: [
             "Implement responsive design improvements for optimal cross-device experience",

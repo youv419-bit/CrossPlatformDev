@@ -2,6 +2,15 @@ import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import { realScreenshotAnalyzer } from './real-screenshot-analyzer.js';
 import { realFileAnalyzer } from './real-file-analyzer.js';
 
+// Function to remove emojis and special Unicode characters that cause PDF encoding issues
+function sanitizeTextForPDF(text: string): string {
+  if (!text) return '';
+  // Remove all emoji characters and problematic Unicode - simple approach
+  return text.replace(/[\u{1F000}-\u{1F9FF}]|[\\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu, '').trim();
+}
+
+
+
 interface ComprehensiveAuditData {
   websiteUrl: string;
   businessContext?: string;
@@ -29,7 +38,7 @@ interface ComprehensiveAuditData {
 }
 
 export async function generateVisualPDFReport(auditData: ComprehensiveAuditData): Promise<Buffer> {
-  console.log('🎯 Generating comprehensive PDF with REAL screenshots and visual annotations...');
+  console.log('Generating comprehensive PDF with REAL screenshots and visual annotations...');
   
   const pdfDoc = await PDFDocument.create();
   const helveticaFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
@@ -54,7 +63,7 @@ export async function generateVisualPDFReport(auditData: ComprehensiveAuditData)
   addPageFooters(pdfDoc, auditData.websiteUrl, helveticaFont);
   
   const pdfBytes = await pdfDoc.save();
-  console.log(`✅ Visual PDF report generated: ${pdfBytes.length} bytes with real screenshots`);
+  console.log(`Visual PDF report generated: ${pdfBytes.length} bytes with real screenshots`);
   
   return Buffer.from(pdfBytes);
 }
@@ -63,7 +72,7 @@ async function addExecutiveSummaryPage(pdfDoc: PDFDocument, auditData: Comprehen
   const page = pdfDoc.addPage([595, 842]); // A4 size
   
   // Header
-  page.drawText('🎯 PIXEL-PERFECT CRO AUDIT REPORT', {
+  page.drawText('PIXEL-PERFECT CRO AUDIT REPORT', {
     x: 50,
     y: 780,
     size: 18,
@@ -117,11 +126,11 @@ async function addExecutiveSummaryPage(pdfDoc: PDFDocument, auditData: Comprehen
     color: rgb(0.2, 0.2, 0.2)
   });
   
-  const summaryLines = wrapText(auditData.executiveSummary, 70);
+  const summaryLines = wrapText(sanitizeTextForPDF(auditData.executiveSummary), 70);
   let summaryY = 655;
   
   summaryLines.slice(0, 8).forEach(line => {
-    page.drawText(line, {
+    page.drawText(sanitizeTextForPDF(line), {
       x: 50,
       y: summaryY,
       size: 10,
@@ -281,7 +290,7 @@ async function addScreenshotAnalysisPages(pdfDoc: PDFDocument, auditData: Compre
     // Embed REAL screenshot if available
     if (device.screenshot && device.screenshot.length > 0) {
       try {
-        console.log(`📸 Embedding real ${device.device} screenshot (${device.screenshot.length} bytes)`);
+        console.log(`Embedding real ${device.device} screenshot (${device.screenshot.length} bytes)`);
         
         const screenshotImage = await pdfDoc.embedPng(device.screenshot);
         const screenshotDims = screenshotImage.scale(0.3); // Scale down for PDF
@@ -293,7 +302,7 @@ async function addScreenshotAnalysisPages(pdfDoc: PDFDocument, auditData: Compre
           height: screenshotDims.height
         });
         
-        page.drawText('📱 Real Screenshot Captured', {
+        page.drawText('Real Screenshot Captured', {
           x: 50,
           y: 480,
           size: 10,
@@ -312,7 +321,7 @@ async function addScreenshotAnalysisPages(pdfDoc: PDFDocument, auditData: Compre
     // Embed ANNOTATED screenshot if available
     if (device.annotatedScreenshot && device.annotatedScreenshot.length > 0) {
       try {
-        console.log(`🔍 Embedding annotated ${device.device} screenshot with visual issues highlighted`);
+        console.log(`Embedding annotated ${device.device} screenshot with visual issues highlighted`);
         
         const annotatedImage = await pdfDoc.embedPng(device.annotatedScreenshot);
         const annotatedDims = annotatedImage.scale(0.25);
@@ -324,7 +333,7 @@ async function addScreenshotAnalysisPages(pdfDoc: PDFDocument, auditData: Compre
           height: annotatedDims.height
         });
         
-        page.drawText('🎯 Annotated with Issues', {
+        page.drawText('Annotated with Issues', {
           x: 320,
           y: 480,
           size: 10,
@@ -352,8 +361,8 @@ async function addScreenshotAnalysisPages(pdfDoc: PDFDocument, auditData: Compre
     issues.slice(0, 8).forEach((issue, index) => {
       const severityColor = getSeverityColor(issue.severity);
       
-      // Issue type and severity
-      page.drawText(`${index + 1}. ${issue.type}`, {
+      // Issue type and severity - sanitize all text
+      page.drawText(sanitizeTextForPDF(`${index + 1}. ${issue.type}`), {
         x: 70,
         y: issueY,
         size: 10,
@@ -361,7 +370,7 @@ async function addScreenshotAnalysisPages(pdfDoc: PDFDocument, auditData: Compre
         color: rgb(0.2, 0.2, 0.2)
       });
       
-      page.drawText(`[${issue.severity.toUpperCase()}]`, {
+      page.drawText(sanitizeTextForPDF(`[${issue.severity.toUpperCase()}]`), {
         x: 400,
         y: issueY,
         size: 9,
@@ -369,8 +378,8 @@ async function addScreenshotAnalysisPages(pdfDoc: PDFDocument, auditData: Compre
         color: severityColor
       });
       
-      // Issue description
-      page.drawText(issue.description.substring(0, 80), {
+      // Issue description - sanitize text
+      page.drawText(sanitizeTextForPDF(issue.description.substring(0, 80)), {
         x: 70,
         y: issueY - 12,
         size: 9,
@@ -380,7 +389,7 @@ async function addScreenshotAnalysisPages(pdfDoc: PDFDocument, auditData: Compre
       
       // Coordinates if available
       if (issue.coordinates) {
-        page.drawText(`📍 Location: (${issue.coordinates.x}, ${issue.coordinates.y}) ${issue.coordinates.width}x${issue.coordinates.height}px`, {
+        page.drawText(`Location: (${issue.coordinates.x}, ${issue.coordinates.y}) ${issue.coordinates.width}x${issue.coordinates.height}px`, {
           x: 70,
           y: issueY - 24,
           size: 8,
@@ -514,7 +523,7 @@ async function addFileAnalysisPage(pdfDoc: PDFDocument, auditData: Comprehensive
   let currentY = 740;
   
   auditData.fileAnalyses.slice(0, 2).forEach((fileAnalysis, index) => {
-    page.drawText(`📄 ${fileAnalysis.filename}`, {
+    page.drawText(`${fileAnalysis.filename}`, {
       x: 50,
       y: currentY,
       size: 12,
@@ -572,7 +581,7 @@ async function addFileAnalysisPage(pdfDoc: PDFDocument, auditData: Comprehensive
 async function addQuickWinsPage(pdfDoc: PDFDocument, auditData: ComprehensiveAuditData, font: any, boldFont: any): Promise<void> {
   const page = pdfDoc.addPage([595, 842]);
   
-  page.drawText('🚀 QUICK WINS & PRIORITY RECOMMENDATIONS', {
+  page.drawText('QUICK WINS & PRIORITY RECOMMENDATIONS', {
     x: 50,
     y: 780,
     size: 14,
@@ -650,7 +659,7 @@ async function addQuickWinsPage(pdfDoc: PDFDocument, auditData: ComprehensiveAud
 async function addScoreBreakdownPage(pdfDoc: PDFDocument, auditData: ComprehensiveAuditData, font: any, boldFont: any): Promise<void> {
   const page = pdfDoc.addPage([595, 842]);
   
-  page.drawText('📊 DETAILED SCORE BREAKDOWN', {
+  page.drawText('DETAILED SCORE BREAKDOWN', {
     x: 50,
     y: 780,
     size: 14,

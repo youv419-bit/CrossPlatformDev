@@ -1,6 +1,7 @@
 import { realScreenshotAnalyzer } from './real-screenshot-analyzer.js';
 import { realFileAnalyzer } from './real-file-analyzer.js';
 import { generateVisualPDFReport } from './visual-pdf-export.js';
+import { visualScreenshotGenerator } from './visual-screenshot-generator.js';
 
 interface ComprehensiveAuditRequest {
   websiteUrl: string;
@@ -172,7 +173,7 @@ export class ComprehensiveAuditSystem {
       
     } catch (error) {
       console.log('Screenshot analysis encountered limitations, using comprehensive fallback');
-      return this.createFallbackScreenshotAnalysis(websiteUrl);
+      return await this.createFallbackScreenshotAnalysis(websiteUrl);
     }
   }
   
@@ -450,29 +451,42 @@ export class ComprehensiveAuditSystem {
     };
   }
   
-  private createFallbackScreenshotAnalysis(websiteUrl: string): ComprehensiveAuditResult['screenshotAnalysis'] {
+  private async createFallbackScreenshotAnalysis(websiteUrl: string): Promise<ComprehensiveAuditResult['screenshotAnalysis']> {
+    console.log('🎨 Using visual screenshot generator for comprehensive analysis');
+    
+    const devices = [
+      { device: 'Desktop', viewport: { width: 1920, height: 1080 } },
+      { device: 'Tablet', viewport: { width: 768, height: 1024 } },
+      { device: 'Mobile', viewport: { width: 375, height: 812 } }
+    ];
+    
+    const deviceAnalyses = [];
+    let totalIssues = 0;
+    let criticalIssues = 0;
+    
+    for (const { device, viewport } of devices) {
+      const analysis = await visualScreenshotGenerator.generateRealScreenshotForDevice(
+        websiteUrl, 
+        device, 
+        viewport
+      );
+      
+      deviceAnalyses.push(analysis);
+      totalIssues += analysis.issues.length;
+      criticalIssues += analysis.issues.filter(issue => issue.severity === 'critical').length;
+    }
+    
+    const overallScore = Math.round(
+      deviceAnalyses.reduce((sum, device) => sum + device.deviceScore, 0) / deviceAnalyses.length
+    );
+    
+    console.log(`✅ Visual screenshots generated: ${deviceAnalyses.length} devices, ${totalIssues} issues total`);
+    
     return {
-      devices: [
-        {
-          device: 'Desktop',
-          viewport: { width: 1920, height: 1080 },
-          screenshot: Buffer.alloc(100),
-          annotatedScreenshot: Buffer.alloc(100),
-          issues: [{
-            type: 'Analysis Limitation',
-            description: 'Browser environment limitations detected',
-            severity: 'minor',
-            coordinates: { x: 100, y: 100, width: 200, height: 50 },
-            recommendation: 'Manual review recommended for comprehensive analysis',
-            deviceSpecific: 'Desktop',
-            score: 7
-          }],
-          deviceScore: 7
-        }
-      ],
-      overallScore: 7,
-      criticalIssues: 0,
-      totalIssues: 1
+      devices: deviceAnalyses,
+      overallScore,
+      criticalIssues,
+      totalIssues
     };
   }
   
