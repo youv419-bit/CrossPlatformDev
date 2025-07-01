@@ -189,54 +189,58 @@ Additional Screenshots: ${screenshotText}
 CRITICAL: Use ONLY the real data provided below. No generic recommendations.`;
 
   // Add comprehensive analysis data to prompt
-  if (comprehensiveAnalysis) {
+  if (comprehensiveAnalysis && typeof comprehensiveAnalysis === 'object' && comprehensiveAnalysis.overallScores) {
     prompt += `\n\nREAL COMPREHENSIVE VISUAL ANALYSIS:`;
     prompt += `\nOverall Score: ${comprehensiveAnalysis.overallScores.overallScore}/10`;
     prompt += `\nMobile UX: ${comprehensiveAnalysis.overallScores.mobileUX}/10`;
     prompt += `\nDesktop UX: ${comprehensiveAnalysis.overallScores.desktopUX}/10`;
     prompt += `\nCTA Effectiveness: ${comprehensiveAnalysis.overallScores.ctaEffectiveness}/10`;
-    prompt += `\nScreenshot Issues Found: ${comprehensiveAnalysis.screenshotAnalysis.totalIssues}`;
+    prompt += `\nScreenshot Issues Found: ${comprehensiveAnalysis.screenshotAnalysis?.totalIssues || 0}`;
     
     // Add screenshot analysis findings
-    if (comprehensiveAnalysis.screenshotAnalysis.devices) {
+    if (comprehensiveAnalysis.screenshotAnalysis?.devices && Array.isArray(comprehensiveAnalysis.screenshotAnalysis.devices)) {
       prompt += `\n\nPIXEL-PERFECT SCREENSHOT FINDINGS:`;
       comprehensiveAnalysis.screenshotAnalysis.devices.forEach((device: any) => {
         prompt += `\n\n${device.device.toUpperCase()} ANALYSIS (${device.viewport.width}x${device.viewport.height}):`;
         prompt += `\nDevice Score: ${device.deviceScore}/10`;
-        device.issues.forEach((issue: any) => {
-          prompt += `\n\nCRITICAL ISSUE: ${issue.type.toUpperCase()}`;
-          prompt += `\nDescription: ${issue.description}`;
-          prompt += `\nSeverity: ${issue.severity}`;
-          if (issue.coordinates) {
-            prompt += `\nCoordinates: x:${issue.coordinates.x}px, y:${issue.coordinates.y}px`;
-            prompt += `\nSize: ${issue.coordinates.width}×${issue.coordinates.height}px`;
-          }
-          prompt += `\nScore Impact: ${issue.score}/10`;
-          prompt += `\nSpecific Fix: ${issue.recommendation}`;
-        });
+        if (device.issues && Array.isArray(device.issues) && device.issues.length > 0) {
+          device.issues.forEach((issue: any) => {
+            prompt += `\n\nCRITICAL ISSUE: ${issue.type.toUpperCase()}`;
+            prompt += `\nDescription: ${issue.description}`;
+            prompt += `\nSeverity: ${issue.severity}`;
+            if (issue.coordinates) {
+              prompt += `\nCoordinates: x:${issue.coordinates.x}px, y:${issue.coordinates.y}px`;
+              prompt += `\nSize: ${issue.coordinates.width}×${issue.coordinates.height}px`;
+            }
+            prompt += `\nScore Impact: ${issue.score}/10`;
+            prompt += `\nSpecific Fix: ${issue.recommendation}`;
+          });
+        }
       });
     }
 
     // Add file analysis if available
-    if (comprehensiveAnalysis.fileAnalyses && comprehensiveAnalysis.fileAnalyses.length > 0) {
+    if (comprehensiveAnalysis.fileAnalyses && Array.isArray(comprehensiveAnalysis.fileAnalyses) && comprehensiveAnalysis.fileAnalyses.length > 0) {
       prompt += `\n\nFILE ANALYSIS RESULTS:`;
       comprehensiveAnalysis.fileAnalyses.forEach((file: any) => {
         prompt += `\n\nFile: ${file.filename} (${file.fileType})`;
-        prompt += `\nFindings: ${file.visualIssues.length} issues`;
-        prompt += `\nFile Score: ${file.sectionScores.overallScore}/10`;
-        file.visualIssues.forEach((finding: any) => {
-          prompt += `\n  - ${finding.type}: ${finding.description}`;
-          prompt += `\n    Location: ${finding.location}`;
-          prompt += `\n    Score: ${finding.score}/10`;
-          prompt += `\n    Fix: ${finding.recommendation}`;
-        });
+        prompt += `\nFindings: ${file.visualIssues?.length || 0} issues`;
+        prompt += `\nFile Score: ${file.sectionScores?.overallScore || 'N/A'}/10`;
+        if (file.visualIssues && Array.isArray(file.visualIssues) && file.visualIssues.length > 0) {
+          file.visualIssues.forEach((finding: any) => {
+            prompt += `\n  - ${finding.type}: ${finding.description}`;
+            prompt += `\n    Location: ${finding.location}`;
+            prompt += `\n    Score: ${finding.score}/10`;
+            prompt += `\n    Fix: ${finding.recommendation}`;
+          });
+        }
       });
     }
 
     // Add unified recommendations
-    if (comprehensiveAnalysis.unifiedRecommendations.length > 0) {
+    if (comprehensiveAnalysis.quickWins && Array.isArray(comprehensiveAnalysis.quickWins) && comprehensiveAnalysis.quickWins.length > 0) {
       prompt += `\n\nUNIFIED RECOMMENDATIONS FROM ANALYSIS:`;
-      comprehensiveAnalysis.unifiedRecommendations.forEach((rec: any, index: number) => {
+      comprehensiveAnalysis.quickWins.forEach((rec: any, index: number) => {
         prompt += `\n\n${index + 1}. ${rec.title}`;
         prompt += `\nPriority: ${rec.priority}`;
         prompt += `\nTime: ${rec.timeEstimate}`;
@@ -245,6 +249,9 @@ CRITICAL: Use ONLY the real data provided below. No generic recommendations.`;
         prompt += `\nDescription: ${rec.description}`;
       });
     }
+  } else if (typeof comprehensiveAnalysis === 'string') {
+    // Fallback for string-based analysis
+    prompt += `\n\nVISUAL ANALYSIS:\n${comprehensiveAnalysis}`;
   }
 
   // Add user-provided screenshots analysis
