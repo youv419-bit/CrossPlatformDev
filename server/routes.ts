@@ -81,7 +81,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         websiteUrl,
         businessContext: businessContext || null,
         screenshotData: req.file ? req.file.buffer.toString('base64') : null,
-        auditResults,
+        auditResults: {
+          ...auditResults,
+          comprehensiveAnalysis // Store the comprehensive analysis with screenshots
+        },
         overallScore: auditResults.overallScore || 0,
         priorityIssues: auditResults.priorityIssues || 0,
         mobileScore: auditResults.mobileScore || 0,
@@ -132,7 +135,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Export audit as PDF
+  // Export audit as PDF with real screenshots
   app.get("/api/audits/:id/export/pdf", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
@@ -142,7 +145,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Audit not found" });
       }
 
-      const pdfBuffer = await generateEnhancedPDFReport(audit.auditResults as any, audit.websiteUrl);
+      let pdfBuffer: Buffer;
+      
+      // Check if comprehensive analysis with screenshots is available
+      if (audit.auditResults.comprehensiveAnalysis && audit.auditResults.comprehensiveAnalysis.screenshotAnalysis) {
+        console.log('🎯 Generating pixel-perfect PDF audit report with visual annotations...');
+        const { generateVisualPDFReport } = await import('./services/visual-pdf-export.js');
+        pdfBuffer = await generateVisualPDFReport(audit.auditResults.comprehensiveAnalysis);
+        console.log(`✅ Enhanced PDF report generated: ${pdfBuffer.length} bytes`);
+      } else {
+        // Fallback to standard PDF report
+        pdfBuffer = await generateEnhancedPDFReport(audit.auditResults as any, audit.websiteUrl);
+      }
       
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="CRO-Audit-${audit.websiteUrl.replace(/https?:\/\//, '').replace(/[^a-zA-Z0-9]/g, '-')}.pdf"`);

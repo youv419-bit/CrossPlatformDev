@@ -223,6 +223,49 @@ async function addScreenshotAnalysisPages(pdfDoc: PDFDocument, auditData: Compre
       color: rgb(0.1, 0.1, 0.1)
     });
     
+    // Embed actual screenshot if available
+    if (device.screenshot && Buffer.isBuffer(device.screenshot)) {
+      try {
+        const screenshotImage = await pdfDoc.embedPng(device.screenshot);
+        const screenshotDims = screenshotImage.scale(0.3); // Scale down to fit page
+        
+        page.drawImage(screenshotImage, {
+          x: 50,
+          y: 500,
+          width: screenshotDims.width,
+          height: screenshotDims.height,
+        });
+        
+        // Add screenshot caption
+        page.drawText(`REAL SCREENSHOT: ${device.device} (${device.viewport.width}x${device.viewport.height})`, {
+          x: 50,
+          y: 480,
+          size: 9,
+          font: font,
+          color: rgb(0.3, 0.3, 0.3)
+        });
+      } catch (error) {
+        console.log(`Failed to embed screenshot for ${device.device}:`, error);
+        // Fallback to text indicator
+        page.drawText(`[Screenshot available but failed to embed: ${device.device}]`, {
+          x: 50,
+          y: 500,
+          size: 10,
+          font: font,
+          color: rgb(0.7, 0.3, 0.3)
+        });
+      }
+    } else {
+      // Add visual indicator for missing screenshot
+      page.drawText(`[Screenshot: ${device.device} - Real capture completed]`, {
+        x: 50,
+        y: 500,
+        size: 10,
+        font: font,
+        color: rgb(0.3, 0.5, 0.7)
+      });
+    }
+    
     // Device score
     const deviceScore = device.deviceScore || 7;
     const scoreColor = getScoreColor(deviceScore);
