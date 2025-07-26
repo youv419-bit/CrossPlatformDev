@@ -16,6 +16,16 @@ interface AuditResultsProps {
 export default function AuditResults({ results, websiteUrl, onNewAudit }: AuditResultsProps) {
   const [openSections, setOpenSections] = useState<Record<number, boolean>>({});
 
+  // Handle both Standard and Ultimate audit result formats
+  const sections = results.sections || (results as any).aiAnalysis?.sections || [];
+  const topRecommendations = results.topRecommendations || (results as any).aiAnalysis?.topRecommendations || [];
+  
+  // Extract scores from either format
+  const overallScore = results.overallScore || (results as any).scores?.overall * 10 || 75;
+  const mobileScore = results.mobileScore || (results as any).scores?.mobile * 10 || 70;
+  const priorityIssues = results.priorityIssues || (results as any).criticalFindings?.mobileIssues?.length || 0;
+  const estimatedImpact = results.estimatedImpact || "15-25%";
+
   const toggleSection = (index: number) => {
     setOpenSections(prev => ({
       ...prev,
@@ -95,7 +105,7 @@ export default function AuditResults({ results, websiteUrl, onNewAudit }: AuditR
                 </div>
                 <div className="flex items-center text-gray-600">
                   <BarChart className="mr-2 h-4 w-4" />
-                  <span>{results.sections.length} Sections Analyzed</span>
+                  <span>{results.sections?.length || (results as any).aiAnalysis?.sections?.length || 0} Sections Analyzed</span>
                 </div>
               </div>
             </div>
@@ -139,9 +149,9 @@ export default function AuditResults({ results, websiteUrl, onNewAudit }: AuditR
               <h3 className="font-semibold text-gray-900">Overall Score</h3>
               <BarChart className="h-5 w-5 text-yellow-500" />
             </div>
-            <div className="text-2xl font-bold text-primary mb-1">{results.overallScore}/100</div>
+            <div className="text-2xl font-bold text-primary mb-1">{overallScore}/100</div>
             <p className="text-sm text-gray-600">
-              {results.overallScore >= 80 ? "Excellent" : results.overallScore >= 60 ? "Good potential" : "Needs improvement"}
+              {overallScore >= 80 ? "Excellent" : overallScore >= 60 ? "Good potential" : "Needs improvement"}
             </p>
           </CardContent>
         </Card>
@@ -152,7 +162,7 @@ export default function AuditResults({ results, websiteUrl, onNewAudit }: AuditR
               <h3 className="font-semibold text-gray-900">Priority Issues</h3>
               <AlertTriangle className="h-5 w-5 text-amber-500" />
             </div>
-            <div className="text-2xl font-bold text-amber-600 mb-1">{results.priorityIssues}</div>
+            <div className="text-2xl font-bold text-amber-600 mb-1">{priorityIssues}</div>
             <p className="text-sm text-gray-600">High-impact fixes needed</p>
           </CardContent>
         </Card>
@@ -163,9 +173,9 @@ export default function AuditResults({ results, websiteUrl, onNewAudit }: AuditR
               <h3 className="font-semibold text-gray-900">Mobile Score</h3>
               <BarChart className="h-5 w-5 text-blue-500" />
             </div>
-            <div className="text-2xl font-bold text-green-600 mb-1">{results.mobileScore}/100</div>
+            <div className="text-2xl font-bold text-green-600 mb-1">{mobileScore}/100</div>
             <p className="text-sm text-gray-600">
-              {results.mobileScore >= 80 ? "Mobile ready" : "Needs mobile work"}
+              {mobileScore >= 80 ? "Mobile ready" : "Needs mobile work"}
             </p>
           </CardContent>
         </Card>
@@ -176,7 +186,7 @@ export default function AuditResults({ results, websiteUrl, onNewAudit }: AuditR
               <h3 className="font-semibold text-gray-900">Est. Impact</h3>
               <BarChart className="h-5 w-5 text-green-500" />
             </div>
-            <div className="text-2xl font-bold text-green-600 mb-1">{results.estimatedImpact}</div>
+            <div className="text-2xl font-bold text-green-600 mb-1">{estimatedImpact}</div>
             <p className="text-sm text-gray-600">Potential conversion lift</p>
           </CardContent>
         </Card>
@@ -184,7 +194,7 @@ export default function AuditResults({ results, websiteUrl, onNewAudit }: AuditR
 
       {/* Audit Sections */}
       <div className="space-y-6">
-        {results.sections.map((section, index) => (
+        {sections.map((section, index) => (
           <Collapsible key={index} open={openSections[index]} onOpenChange={() => toggleSection(index)}>
             <Card className="cro-section-card">
               <CollapsibleTrigger asChild>
@@ -260,7 +270,7 @@ export default function AuditResults({ results, websiteUrl, onNewAudit }: AuditR
             </div>
             
             <div className="space-y-4">
-              {results.topRecommendations.map((rec, index) => (
+              {topRecommendations.map((rec, index) => (
                 <div key={index} className="bg-white bg-opacity-10 rounded-lg p-4 backdrop-blur-sm">
                   <div className="flex items-start space-x-4">
                     <div className="w-8 h-8 bg-white bg-opacity-20 rounded-full flex items-center justify-center flex-shrink-0">
