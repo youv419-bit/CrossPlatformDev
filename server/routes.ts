@@ -4,7 +4,7 @@ import multer from "multer";
 import { storage } from "./storage";
 import { generateCROAudit, analyzeScreenshot } from "./services/openai";
 import { generateProfessionalPDF, generateProfessionalDOCX, generateProfessionalPPTX } from "./services/professional-export";
-import { generateNewPDFReport } from "./services/new-pdf-export";
+import { generateWorldClassPDFReport } from "./services/world-class-pdf-export";
 import { newComprehensiveAudit } from "./services/new-comprehensive-audit";
 import { auditRequestSchema } from "@shared/schema";
 
@@ -109,8 +109,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Audit not found" });
       }
 
-      // Generate PDF with NEW comprehensive audit data and real screenshots
-      const pdfBuffer = await generateNewPDFReport(audit.auditResults);
+      // Generate PDF with WORLD-CLASS comprehensive audit data and real screenshots
+      const pdfBuffer = await generateWorldClassPDFReport(audit.auditResults as any);
       
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="CRO-Audit-${audit.websiteUrl.replace(/https?:\/\//, '').replace(/[^a-zA-Z0-9]/g, '-')}.pdf"`);
