@@ -6,6 +6,7 @@ import { generateCROAudit, analyzeScreenshot } from "./services/openai";
 import { generateProfessionalPDF, generateProfessionalDOCX, generateProfessionalPPTX } from "./services/professional-export";
 import { generateWorldClassPDFReport } from "./services/world-class-pdf-export";
 import { newComprehensiveAudit } from "./services/new-comprehensive-audit";
+import { ultimateCROAudit, type UltimateAuditResult } from "./services/ultimate-cro-audit";
 import { auditRequestSchema } from "@shared/schema";
 
 const upload = multer({ 
@@ -14,6 +15,52 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  
+  // NEW: Ultimate CRO Audit with Real Playwright Screenshots
+  app.post("/api/audits/ultimate", upload.fields([
+    { name: 'screenshot', maxCount: 5 },
+    { name: 'files', maxCount: 3 }
+  ]), async (req, res) => {
+    try {
+      const { websiteUrl, businessContext } = auditRequestSchema.parse(req.body);
+      
+      const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+      const uploadedFiles = files?.files || [];
+      
+      console.log(`🌟 ULTIMATE AUDIT REQUEST:`, {
+        url: websiteUrl,
+        context: businessContext,
+        files: uploadedFiles.length
+      });
+
+      // Generate ultimate audit with real browser screenshots
+      const ultimateResults = await ultimateCROAudit.generateUltimateAudit(
+        websiteUrl,
+        businessContext,
+        uploadedFiles
+      );
+
+      // Store results
+      const auditId = await storage.createAudit({
+        websiteUrl,
+        businessContext: businessContext || null,
+        auditResults: ultimateResults as any,
+        overallScore: ultimateResults.scores.overall,
+        mobileScore: ultimateResults.scores.mobile,
+        screenshotPaths: ultimateResults.realScreenshots.map(s => `${s.device.toLowerCase()}-screenshot.png`)
+      });
+
+      res.json({ 
+        id: auditId, 
+        ...ultimateResults,
+        message: "Ultimate CRO audit completed with real browser analysis" 
+      });
+
+    } catch (error) {
+      console.error("Ultimate audit error:", error);
+      res.status(500).json({ message: "Failed to generate ultimate audit", error: String(error) });
+    }
+  });
   
   // Generate CRO Audit with file and screenshot support
   app.post("/api/audits", upload.fields([

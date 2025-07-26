@@ -91,7 +91,7 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
     setSelectedFiles(prev => prev.filter((_, i) => i !== index));
   };
 
-  const onSubmit = async (data: AuditRequest) => {
+  const onSubmit = async (data: AuditRequest, useUltimate: boolean = false) => {
     setIsSubmitting(true);
     onAuditStart(data.websiteUrl);
 
@@ -111,7 +111,8 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
         formData.append("files", file);
       });
 
-      const response = await fetch("/api/audits", {
+      const endpoint = useUltimate ? "/api/audits/ultimate" : "/api/audits";
+      const response = await fetch(endpoint, {
         method: "POST",
         body: formData,
         credentials: "include",
@@ -126,8 +127,8 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
       onAuditComplete(results);
       
       toast({
-        title: "Audit Complete!",
-        description: "Your CRO audit has been generated successfully.",
+        title: `${useUltimate ? 'Ultimate' : 'Standard'} Audit Complete!`,
+        description: `Your ${useUltimate ? 'pixel-perfect browser-based' : 'comprehensive'} CRO audit has been generated successfully.`,
       });
     } catch (error) {
       console.error("Error generating audit:", error);
@@ -314,18 +315,30 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
                 )}
               </div>
 
-              {/* Submit Button */}
-              <div className="pt-4">
+              {/* Submit Buttons */}
+              <div className="pt-4 space-y-3">
                 <Button
                   type="submit"
                   disabled={isSubmitting}
                   className="w-full py-4 text-lg font-semibold bg-primary hover:bg-blue-700 transform hover:scale-[1.02] transition-all duration-200"
+                  onClick={() => form.handleSubmit((data) => onSubmit(data, false))()}
                 >
                   <Search className="mr-3 h-5 w-5" />
-                  {isSubmitting ? "Generating Audit..." : "Generate CRO Audit"}
+                  {isSubmitting ? "Generating Standard Audit..." : "Generate Standard CRO Audit"}
                 </Button>
-                <p className="text-sm text-gray-500 text-center mt-3">
-                  Audit typically takes 30-60 seconds to complete
+
+                <Button
+                  type="button"
+                  disabled={isSubmitting}
+                  className="w-full py-4 text-lg font-semibold bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white transform hover:scale-[1.02] transition-all duration-200"
+                  onClick={() => form.handleSubmit((data) => onSubmit(data, true))()}
+                >
+                  <Bot className="mr-3 h-5 w-5" />
+                  {isSubmitting ? "Capturing Real Browser Screenshots..." : "Launch Ultimate Audit (Real Browser Analysis)"}
+                </Button>
+                
+                <p className="text-xs text-gray-500 text-center">
+                  Ultimate Audit uses real browser rendering for pixel-perfect analysis across all devices
                 </p>
               </div>
             </form>
