@@ -16,49 +16,42 @@ const upload = multer({
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
-  // NEW: Ultimate CRO Audit with Real Playwright Screenshots
-  app.post("/api/audits/ultimate", upload.fields([
-    { name: 'screenshot', maxCount: 5 },
-    { name: 'files', maxCount: 3 }
-  ]), async (req, res) => {
+  // AI Provider Status Route
+  app.get('/api/ai/status', async (req, res) => {
     try {
-      const { websiteUrl, businessContext } = auditRequestSchema.parse(req.body);
+      const { multiAI } = await import('./services/ai-providers');
+      const availableProviders = multiAI.getAvailableProviders();
+      const bestProvider = multiAI.getBestProvider();
       
-      const files = req.files as { [fieldname: string]: Express.Multer.File[] };
-      const uploadedFiles = files?.files || [];
-      
-      console.log(`🌟 ULTIMATE AUDIT REQUEST:`, {
-        url: websiteUrl,
-        context: businessContext,
-        files: uploadedFiles.length
+      const providerInfo = {
+        claude: {
+          name: 'Anthropic Claude',
+          description: 'Most reliable and detailed analysis',
+          available: availableProviders.includes('claude'),
+          recommended: true
+        },
+        gemini: {
+          name: 'Google Gemini',
+          description: 'Fast and cost-effective analysis',
+          available: availableProviders.includes('gemini'),
+          recommended: true
+        },
+        openai: {
+          name: 'OpenAI GPT-4',
+          description: 'Comprehensive analysis (may have quota limits)',
+          available: availableProviders.includes('openai'),
+          recommended: false
+        }
+      };
+
+      res.json({
+        bestProvider,
+        availableProviders,
+        providerInfo,
+        hasAnyProvider: availableProviders.length > 0
       });
-
-      // Generate ultimate audit with real browser screenshots
-      const ultimateResults = await ultimateCROAudit.generateUltimateAudit(
-        websiteUrl,
-        businessContext,
-        uploadedFiles
-      );
-
-      // Store results
-      const auditId = await storage.createAudit({
-        websiteUrl,
-        businessContext: businessContext || null,
-        auditResults: ultimateResults as any,
-        overallScore: ultimateResults.scores.overall,
-        mobileScore: ultimateResults.scores.mobile,
-        screenshotPaths: ultimateResults.realScreenshots.map(s => `${s.device.toLowerCase()}-screenshot.png`)
-      });
-
-      res.json({ 
-        id: auditId, 
-        ...ultimateResults,
-        message: "Ultimate CRO audit completed with real browser analysis" 
-      });
-
     } catch (error) {
-      console.error("Ultimate audit error:", error);
-      res.status(500).json({ message: "Failed to generate ultimate audit", error: String(error) });
+      res.status(500).json({ message: 'Failed to check AI status' });
     }
   });
   
@@ -168,26 +161,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Export audit as PowerPoint
-  app.get("/api/audits/:id/export/ppt", async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      const audit = await storage.getAudit(id);
-      
-      if (!audit || !audit.auditResults) {
-        return res.status(404).json({ message: "Audit not found" });
-      }
 
-      const pptBuffer = await generateProfessionalPPTX(audit.auditResults as any, audit.websiteUrl);
-      
-      res.setHeader('Content-Type', 'text/plain');
-      res.setHeader('Content-Disposition', `attachment; filename="CRO-Audit-${audit.websiteUrl.replace(/https?:\/\//, '').replace(/[^a-zA-Z0-9]/g, '-')}-PowerPoint.txt"`);
-      res.send(pptBuffer);
-    } catch (error) {
-      console.error("Error generating PowerPoint:", error);
-      res.status(500).json({ message: "Failed to generate PowerPoint report" });
-    }
-  });
 
   // Export audit as Word document
   app.get("/api/audits/:id/export/docx", async (req, res) => {

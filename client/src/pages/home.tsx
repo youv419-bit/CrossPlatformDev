@@ -5,6 +5,7 @@ import { Link } from "wouter";
 import AuditForm from "@/components/audit-form";
 import AuditResults from "@/components/audit-results";
 import LoadingState from "@/components/loading-state";
+import AIProviderStatus from "@/components/ai-provider-status";
 import type { AuditResults as AuditResultsType } from "@shared/schema";
 
 export default function Home() {
@@ -62,10 +63,13 @@ export default function Home() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-6 py-8">
         {currentView === 'form' && (
-          <AuditForm 
-            onAuditStart={handleAuditStart}
-            onAuditComplete={handleAuditComplete}
-          />
+          <>
+            <AIProviderStatus />
+            <AuditForm 
+              onAuditStart={handleAuditStart}
+              onAuditComplete={handleAuditComplete}
+            />
+          </>
         )}
         
         {currentView === 'loading' && (

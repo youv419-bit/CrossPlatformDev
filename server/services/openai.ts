@@ -345,35 +345,21 @@ IMPORTANT: Return your response as a JSON object with the following structure:
 `;
 
   try {
-    const response = await openai.chat.completions.create({
-      model: "gpt-4o",
-      messages: [
-        {
-          role: "system",
-          content: "You are a world-class CRO expert. Analyze websites and provide detailed conversion optimization audits in JSON format."
-        },
-        {
-          role: "user",
-          content: prompt
-        }
-      ],
-      response_format: { type: "json_object" },
-      temperature: 0.7,
-      max_tokens: 4000,
-    });
-
-    const result = JSON.parse(response.choices[0].message.content || "{}");
+    // Use multi-AI system for better reliability
+    const { multiAI } = await import("./ai-providers");
+    const result = await multiAI.generateCROAudit(websiteURL, businessContext, screenshotAnalysis);
     return result;
   } catch (error) {
     console.error("Error generating CRO audit:", error);
     
-    // If it's a quota/rate limit error, return demo data
+    // If all AI providers fail, return demo data
     if (error instanceof Error && (
       error.message.includes("quota") || 
       error.message.includes("rate") || 
-      error.message.includes("429")
+      error.message.includes("429") ||
+      error.message.includes("No AI provider available")
     )) {
-      console.log("Using demo audit data due to API limitations");
+      console.log("Using demo audit data due to AI provider limitations");
       return generateDemoAudit(websiteURL);
     }
     

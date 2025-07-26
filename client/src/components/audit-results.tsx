@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Calendar, BarChart, Share, Download, Plus, Rocket, ClipboardList, ChevronDown, ChevronRight, CheckCircle, AlertTriangle, XCircle, Lightbulb, FileText, Presentation, File } from "lucide-react";
+import { Calendar, BarChart, Share, Download, Plus, Rocket, ClipboardList, ChevronDown, ChevronRight, CheckCircle, AlertTriangle, XCircle, Lightbulb, FileText, File } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -73,12 +73,6 @@ export default function AuditResults({ results, websiteUrl, onNewAudit }: AuditR
     }
   };
 
-  const handleExportPPT = () => {
-    if (results.id) {
-      window.open(`/api/audits/${results.id}/export/ppt`, '_blank');
-    }
-  };
-
   const handleExportDOCX = () => {
     if (results.id) {
       window.open(`/api/audits/${results.id}/export/docx`, '_blank');
@@ -125,10 +119,6 @@ export default function AuditResults({ results, websiteUrl, onNewAudit }: AuditR
                   <DropdownMenuItem onClick={handleExportPDF}>
                     <FileText className="mr-2 h-4 w-4" />
                     Download PDF
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleExportPPT}>
-                    <Presentation className="mr-2 h-4 w-4" />
-                    Download PowerPoint
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleExportDOCX}>
                     <File className="mr-2 h-4 w-4" />
