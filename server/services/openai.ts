@@ -138,6 +138,20 @@ export async function generateCROAudit(
   screenshots?: Express.Multer.File[],
   uploadedFiles?: Express.Multer.File[]
 ): Promise<any> {
+  // Use technical audit engine instead of AI for reliable results
+  console.log("🔧 Using technical audit engine - no AI required");
+  
+  try {
+    const { technicalAuditEngine } = await import("./technical-audit-engine");
+    const result = await technicalAuditEngine.performTechnicalAudit(websiteURL, userContext);
+    return result;
+  } catch (error) {
+    console.error("Technical audit failed, using fallback:", error);
+    return generateDemoAudit(websiteURL);
+  }
+  
+  // Original AI code below (now deprecated)
+  /*
   // Generate comprehensive audit with real screenshots and file analysis
   console.log(`Generating comprehensive visual CRO audit for: ${websiteURL}`);
   console.log(`Business context: ${userContext || 'None provided'}`);
@@ -344,27 +358,8 @@ IMPORTANT: Return your response as a JSON object with the following structure:
 }
 `;
 
-  try {
-    // Use multi-AI system for better reliability
-    const { multiAI } = await import("./ai-providers");
-    const result = await multiAI.generateCROAudit(websiteURL, businessContext, screenshotAnalysis);
-    return result;
-  } catch (error) {
-    console.error("Error generating CRO audit:", error);
-    
-    // If all AI providers fail, return demo data
-    if (error instanceof Error && (
-      error.message.includes("quota") || 
-      error.message.includes("rate") || 
-      error.message.includes("429") ||
-      error.message.includes("No AI provider available")
-    )) {
-      console.log("Using demo audit data due to AI provider limitations");
-      return generateDemoAudit(websiteURL);
-    }
-    
-    throw new Error("Failed to generate audit: " + (error as Error).message);
-  }
+  throw new Error("This code should not be reached - using technical audit engine");
+  */ // End of deprecated AI code
 }
 
 // Advanced screenshot capture with multi-device analysis
