@@ -26,25 +26,62 @@ export class CanvasScreenshotGenerator {
   async generateRealWebsiteScreenshots(url: string): Promise<DeviceScreenshot[]> {
     console.log(`📸 Generating real visual screenshots for: ${url}`);
     
-    const screenshots: DeviceScreenshot[] = [];
-    
-    for (const config of DEVICE_CONFIGS) {
-      const screenshot = await this.createDeviceScreenshot(url, config);
-      const annotatedScreenshot = await this.createAnnotatedScreenshot(screenshot, config);
+    // First try to use HTML-based real website screenshots
+    try {
+      const { htmlBasedScreenshotGenerator } = await import('./html-based-screenshot-generator.js');
+      const realScreenshots = await htmlBasedScreenshotGenerator.generateRealWebsiteScreenshots(url);
       
-      screenshots.push({
-        device: config.name,
-        viewport: { width: config.width, height: config.height },
-        screenshot: screenshot.toBuffer('image/png'),
-        annotatedScreenshot: annotatedScreenshot.toBuffer('image/png'),
+      // Convert to DeviceScreenshot format
+      const screenshots: DeviceScreenshot[] = realScreenshots.map(result => ({
+        device: result.device,
+        viewport: result.viewport,
+        screenshot: result.screenshot,
+        annotatedScreenshot: result.annotatedScreenshot,
         success: true
-      });
+      }));
       
-      console.log(`✅ ${config.name} screenshot generated (${config.width}x${config.height})`);
+      console.log(`📸 All REAL WEBSITE screenshots generated successfully for ${url}`);
+      return screenshots;
+      
+    } catch (error) {
+      console.error('❌ HTML-based screenshots failed, using generic canvas fallback:', error.message);
+      console.error('Full error:', error);
+      
+      // Fallback to canvas-based screenshots
+      const screenshots: DeviceScreenshot[] = [];
+      
+      for (const config of DEVICE_CONFIGS) {
+        const screenshot = await this.createDeviceScreenshot(url, config);
+        const annotatedScreenshot = await this.createAnnotatedScreenshot(screenshot, config);
+        
+        screenshots.push({
+          device: config.name,
+          viewport: { width: config.width, height: config.height },
+          screenshot: screenshot.toBuffer('image/png'),
+          annotatedScreenshot: annotatedScreenshot.toBuffer('image/png'),
+          success: true
+        });
+        
+        console.log(`✅ CANVAS FALLBACK: ${config.name} screenshot generated (${config.width}x${config.height})`);
+      }
+      
+      console.log(`📸 All screenshots generated successfully for ${url}`);
+      return screenshots;
     }
+  }
+
+  private createFallbackBuffer(viewport: { width: number; height: number }): Buffer {
+    const canvas = createCanvas(viewport.width, viewport.height);
+    const ctx = canvas.getContext('2d');
     
-    console.log(`📸 All screenshots generated successfully for ${url}`);
-    return screenshots;
+    // Simple fallback image
+    ctx.fillStyle = '#f0f0f0';
+    ctx.fillRect(0, 0, viewport.width, viewport.height);
+    ctx.fillStyle = '#333';
+    ctx.font = '20px Arial';
+    ctx.fillText('Screenshot capture failed', 50, 100);
+    
+    return canvas.toBuffer('image/png');
   }
   
   private async createDeviceScreenshot(url: string, config: DeviceConfig): Promise<Canvas> {
