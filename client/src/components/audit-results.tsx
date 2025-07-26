@@ -327,10 +327,7 @@ export default function AuditResults({ results, websiteUrl, onNewAudit }: AuditR
                   <FileText className="mr-2 h-4 w-4" />
                   PDF Report
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportPPT}>
-                  <Presentation className="mr-2 h-4 w-4" />
-                  PowerPoint Presentation
-                </DropdownMenuItem>
+
                 <DropdownMenuItem onClick={handleExportDOCX}>
                   <File className="mr-2 h-4 w-4" />
                   Word Document
