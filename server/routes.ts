@@ -55,7 +55,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         estimatedImpact: auditResults.estimatedImpact || ""
       });
 
-      res.json(auditResults);
+      res.json({
+        ...auditResults,
+        id: audit.id, // Use the storage ID for client reference
+        websiteUrl,
+        createdAt: audit.createdAt
+      });
     } catch (error) {
       console.error("Error generating audit:", error);
       res.status(500).json({ 
