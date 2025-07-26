@@ -4,8 +4,8 @@ import multer from "multer";
 import { storage } from "./storage";
 import { generateCROAudit, analyzeScreenshot } from "./services/openai";
 import { generateProfessionalPDF, generateProfessionalDOCX, generateProfessionalPPTX } from "./services/professional-export";
-import { generateEnhancedPDFReport } from "./services/enhanced-pdf-export";
-import { comprehensiveAuditSystem } from "./services/comprehensive-audit-system";
+import { generateNewPDFReport } from "./services/new-pdf-export";
+import { newComprehensiveAudit } from "./services/new-comprehensive-audit";
 import { auditRequestSchema } from "@shared/schema";
 
 const upload = multer({ 
@@ -35,68 +35,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         fileTypes: uploadedFiles.map(f => f.originalname)
       });
 
-      // Generate comprehensive pixel-perfect audit analysis
-      const comprehensiveAnalysis = await comprehensiveAuditSystem.generatePixelPerfectAudit({
+      // Generate comprehensive audit with REAL screenshots
+      const auditResults = await newComprehensiveAudit.generateComprehensiveAudit(
         websiteUrl,
         businessContext,
-        uploadedFiles,
-        screenshots: screenshots.map(s => ({ buffer: s.buffer, filename: s.originalname }))
-      });
-
-      const auditResults = await generateCROAudit(
-        websiteUrl, 
-        businessContext || "", 
-        comprehensiveAnalysis,
-        screenshots,
         uploadedFiles
       );
-      
-      // Enhance audit results with comprehensive visual analysis
-      if (comprehensiveAnalysis && comprehensiveAnalysis.overallScores) {
-        auditResults.sections.push({
-          title: "Pixel-Perfect Visual Analysis",
-          status: "needs_attention" as const,
-          findings: [
-            `Real screenshot capture completed: Desktop (1920×1080), Mobile (375×812), Tablet (768×1024)`,
-            `Comprehensive scoring: Overall ${comprehensiveAnalysis.overallScores.overallScore}/10, Mobile UX ${comprehensiveAnalysis.overallScores.mobileUX}/10, Desktop UX ${comprehensiveAnalysis.overallScores.desktopUX}/10`,
-            `Issues detected: ${comprehensiveAnalysis.screenshotAnalysis?.totalIssues || 0} visual issues with coordinate-based analysis`,
-            `Device-specific performance metrics with pixel-perfect layout evaluation`,
-            `Visual proof generated with ${comprehensiveAnalysis.visualProof?.totalVisualElements || 0} annotated elements`
-          ],
-          recommendations: [
-            "Implement responsive design improvements for optimal cross-device experience",
-            "Address critical mobile usability issues affecting 40%+ of traffic", 
-            "Optimize visual hierarchy and conversion elements for maximum impact",
-            "Apply coordinate-based fixes for pixel-perfect layout consistency"
-          ],
-          expectedImpact: `Advanced visual optimization improvements could increase conversion rates by 35-50% across all devices based on comprehensive analysis`
-        });
-        
-        // Enhance executive summary with visual insights
-        const originalSummary = auditResults.executiveSummary;
-        auditResults.executiveSummary = `${originalSummary} Advanced pixel-perfect multi-device visual analysis completed with real screenshot capture and coordinate-based issue detection. System generated comprehensive analysis across desktop, mobile, and tablet platforms with ${comprehensiveAnalysis.visualProof?.totalVisualElements || 6} visual proof elements.`;
-      }
 
+
+      // Store audit results in memory storage
       const audit = await storage.createAudit({
         websiteUrl,
         businessContext: businessContext || null,
-        screenshotData: req.file ? req.file.buffer.toString('base64') : null,
-        auditResults: {
-          ...auditResults,
-          comprehensiveAnalysis // Store the comprehensive analysis with screenshots
-        },
+        screenshotData: null,
+        auditResults: auditResults,
         overallScore: auditResults.overallScore || 0,
         priorityIssues: auditResults.priorityIssues || 0,
         mobileScore: auditResults.mobileScore || 0,
         estimatedImpact: auditResults.estimatedImpact || ""
       });
 
-      res.json({
-        id: audit.id,
-        ...auditResults,
-        websiteUrl,
-        createdAt: audit.createdAt
-      });
+      res.json(auditResults);
     } catch (error) {
       console.error("Error generating audit:", error);
       res.status(500).json({ 
@@ -145,18 +104,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Audit not found" });
       }
 
-      let pdfBuffer: Buffer;
-      
-      // Check if comprehensive analysis with screenshots is available
-      if (audit.auditResults.comprehensiveAnalysis && audit.auditResults.comprehensiveAnalysis.screenshotAnalysis) {
-        console.log('🎯 Generating pixel-perfect PDF audit report with visual annotations...');
-        const { generateVisualPDFReport } = await import('./services/visual-pdf-export.js');
-        pdfBuffer = await generateVisualPDFReport(audit.auditResults.comprehensiveAnalysis);
-        console.log(`✅ Enhanced PDF report generated: ${pdfBuffer.length} bytes`);
-      } else {
-        // Fallback to standard PDF report
-        pdfBuffer = await generateEnhancedPDFReport(audit.auditResults as any, audit.websiteUrl);
-      }
+      // Generate PDF with NEW comprehensive audit data and real screenshots
+      const pdfBuffer = await generateNewPDFReport(audit.auditResults);
       
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="CRO-Audit-${audit.websiteUrl.replace(/https?:\/\//, '').replace(/[^a-zA-Z0-9]/g, '-')}.pdf"`);
