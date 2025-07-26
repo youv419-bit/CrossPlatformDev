@@ -2,7 +2,7 @@ import { canvasScreenshotGenerator, DeviceScreenshot } from './canvas-screenshot
 import { generateCROAudit } from './openai.js';
 
 export interface ComprehensiveAuditResult {
-  id: number;
+  id?: number;
   websiteUrl: string;
   businessContext?: string;
   
@@ -71,7 +71,6 @@ export class NewComprehensiveAudit {
       
       // Phase 5: Compile final result
       const result: ComprehensiveAuditResult = {
-        id: Date.now(),
         websiteUrl,
         businessContext,
         deviceAnalyses,
