@@ -68,14 +68,22 @@ export default function AuditResults({ results, websiteUrl, onNewAudit }: AuditR
   };
 
   const handleExportPDF = () => {
+    console.log('Export PDF clicked, audit ID:', results.id);
     if (results.id) {
       window.open(`/api/audits/${results.id}/export/pdf`, '_blank');
+    } else {
+      console.error('No audit ID available for PDF export');
+      alert('Unable to export PDF: Audit ID not found. Please try generating a new audit.');
     }
   };
 
   const handleExportDOCX = () => {
+    console.log('Export Word clicked, audit ID:', results.id);
     if (results.id) {
       window.open(`/api/audits/${results.id}/export/docx`, '_blank');
+    } else {
+      console.error('No audit ID available for Word export');
+      alert('Unable to export Word document: Audit ID not found. Please try generating a new audit.');
     }
   };
 
