@@ -26,25 +26,25 @@ export class CanvasScreenshotGenerator {
   async generateRealWebsiteScreenshots(url: string): Promise<DeviceScreenshot[]> {
     console.log(`📸 Generating real visual screenshots for: ${url}`);
     
-    // First try to use HTML-based real website screenshots
+    // First try to use visual pixel-perfect website screenshots
     try {
-      const { htmlBasedScreenshotGenerator } = await import('./html-based-screenshot-generator.js');
-      const realScreenshots = await htmlBasedScreenshotGenerator.generateRealWebsiteScreenshots(url);
+      const { visualWebsiteRenderer } = await import('./visual-website-renderer.js');
+      const visualScreenshots = await visualWebsiteRenderer.generateVisualScreenshots(url);
       
       // Convert to DeviceScreenshot format
-      const screenshots: DeviceScreenshot[] = realScreenshots.map(result => ({
+      const screenshots: DeviceScreenshot[] = visualScreenshots.map(result => ({
         device: result.device,
         viewport: result.viewport,
         screenshot: result.screenshot,
-        annotatedScreenshot: result.annotatedScreenshot,
+        annotatedScreenshot: result.screenshot, // Use same visual screenshot for both
         success: true
       }));
       
-      console.log(`📸 All REAL WEBSITE screenshots generated successfully for ${url}`);
+      console.log(`📸 All PIXEL-PERFECT VISUAL screenshots generated successfully for ${url}`);
       return screenshots;
       
     } catch (error) {
-      console.error('❌ HTML-based screenshots failed, using generic canvas fallback:', error.message);
+      console.error('❌ Visual pixel-perfect screenshots failed, using generic canvas fallback:', (error as Error).message);
       console.error('Full error:', error);
       
       // Fallback to canvas-based screenshots
