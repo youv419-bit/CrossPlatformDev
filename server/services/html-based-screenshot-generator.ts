@@ -60,7 +60,7 @@ export class HtmlBasedScreenshotGenerator {
           success: true
         });
         
-        console.log(`✅ REAL WEBSITE SCREENSHOT: ${config.name} generated with actual ${websiteUrl} content`);
+        console.log(`✅ REAL WEBSITE SCREENSHOT: ${config.name} (${config.width}x${config.height}) with "${websiteData.title}" content`);
       }
       
       return screenshots;
@@ -72,18 +72,36 @@ export class HtmlBasedScreenshotGenerator {
   }
   
   private async fetchWebsiteHTML(url: string): Promise<string> {
+    // Ensure URL has protocol
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      url = 'https://' + url;
+    }
+    
+    console.log(`🌐 Fetching real website HTML from: ${url}`);
+    
     const response = await fetch(url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
       },
-      timeout: 10000
+      timeout: 15000,
+      redirect: 'follow' // Follow redirects automatically
     });
     
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }
     
-    return await response.text();
+    const html = await response.text();
+    console.log(`✅ Real website HTML fetched: ${html.length} chars from ${response.url}`);
+    
+    // Check if we got a redirect page instead of real content
+    if (html.includes('301 Moved Permanently') || html.includes('302 Found') || html.includes('Moved Permanently')) {
+      console.log('⚠️ Detected redirect page, trying HTTPS version...');
+      const httpsUrl = url.replace('http://', 'https://');
+      return await this.fetchWebsiteHTML(httpsUrl);
+    }
+    
+    return html;
   }
   
   private extractWebsiteData(document: any, url: string): RealWebsiteScreenshot['websiteData'] {
