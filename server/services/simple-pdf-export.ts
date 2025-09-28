@@ -2,7 +2,7 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { PDPAuditResults } from '@shared/schema';
 
 export async function generateSimplePDPReport(auditResults: PDPAuditResults): Promise<Buffer> {
-  console.log('📄 Generating simple PDP audit PDF report...');
+  console.log('Generating simple PDP audit PDF report...');
   
   try {
     // Create a new PDF document
@@ -84,7 +84,7 @@ export async function generateSimplePDPReport(auditResults: PDPAuditResults): Pr
         const recLines = issue.recommendation.match(/.{1,75}/g) || [];
         recLines.forEach(line => {
           checkNewPage();
-          addText(`   → ${line}`, 70, 9, font, rgb(0.2, 0.6, 0.2));
+          addText(`   > ${line}`, 70, 9, font, rgb(0.2, 0.6, 0.2));
         });
         yPosition -= 8;
       });
@@ -114,8 +114,8 @@ export async function generateSimplePDPReport(auditResults: PDPAuditResults): Pr
         const statusColor = criterion.status === 'pass' ? rgb(0.2, 0.6, 0.2) :
                            criterion.status === 'partial' ? rgb(0.8, 0.6, 0.2) : rgb(0.8, 0.2, 0.2);
         
-        const statusText = criterion.status === 'pass' ? '✓ PASS' :
-                          criterion.status === 'partial' ? '⚠ PARTIAL' : '✗ FAIL';
+        const statusText = criterion.status === 'pass' ? '+ PASS' :
+                          criterion.status === 'partial' ? '! PARTIAL' : 'X FAIL';
         
         addText(`${criterion.name} (Weight: ${criterion.weight}) - ${statusText}`, 50, 10, boldFont, statusColor);
         addText(`Score: ${criterion.score}%`, 70, 9, font);
@@ -137,7 +137,7 @@ export async function generateSimplePDPReport(auditResults: PDPAuditResults): Pr
             const recLines = rec.match(/.{1,70}/g) || [];
             recLines.forEach(line => {
               checkNewPage();
-              addText(`  → ${line}`, 70, 8, font, rgb(0.2, 0.6, 0.2));
+              addText(`  > ${line}`, 70, 8, font, rgb(0.2, 0.6, 0.2));
             });
           });
         }
@@ -166,11 +166,11 @@ export async function generateSimplePDPReport(auditResults: PDPAuditResults): Pr
     const pdfBytes = await pdfDoc.save();
     const buffer = Buffer.from(pdfBytes);
     
-    console.log(`✅ PDP audit PDF generated successfully (${Math.round(buffer.length / 1024)}KB)`);
+    console.log(`PDP audit PDF generated successfully (${Math.round(buffer.length / 1024)}KB)`);
     return buffer;
     
   } catch (error) {
-    console.error('❌ Failed to generate PDP audit PDF:', error);
+    console.error('Failed to generate PDP audit PDF:', error);
     throw new Error(`PDF generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
