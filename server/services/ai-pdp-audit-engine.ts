@@ -52,8 +52,8 @@ export class AIPDPAuditEngine {
           pageAnalyses.push(analysis);
         } catch (aiError) {
           console.log(`⚠️ AI analysis failed for ${page.url}, using technical fallback`);
-          // Use technical fallback - create a basic analysis
-          const fallbackAnalysis = this.createFallbackAnalysis(page);
+          // Use technical fallback - run actual technical analysis
+          const fallbackAnalysis = await this.createTechnicalFallbackAnalysis(page);
           pageAnalyses.push(fallbackAnalysis);
         }
       }
@@ -330,6 +330,31 @@ IMPORTANT:
     return `PDP audit completed for ${pageCount} page${pageCount > 1 ? 's' : ''} with an overall score of ${overallScore}%. ${
       topFailures ? `Key areas for improvement include ${topFailures}.` : ''
     } Focus on high-impact criteria to improve conversion rates.`;
+  }
+
+  /**
+   * Create technical analysis when AI fails for a specific page
+   */
+  private async createTechnicalFallbackAnalysis(page: DiscoveredPage): Promise<PageAnalysis> {
+    try {
+      // Use the technical fallback engine to analyze this specific page
+      const technicalResults = await this.technicalFallback.generatePDPAudit(page.url);
+      
+      // Find the analysis for this specific page
+      const pageAnalysis = technicalResults.pages.find((analysis: any) => 
+        analysis.pageUrl === page.url
+      );
+      
+      if (pageAnalysis) {
+        return pageAnalysis;
+      } else {
+        // If technical analysis didn't find this page, return basic fallback
+        return this.createFallbackAnalysis(page);
+      }
+    } catch (error) {
+      console.error(`Technical fallback also failed for ${page.url}:`, error);
+      return this.createFallbackAnalysis(page);
+    }
   }
 
   /**
