@@ -2,11 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import multer from "multer";
 import { storage } from "./storage";
-import { generateCROAudit, analyzeScreenshot } from "./services/openai";
-import { generateProfessionalPDF, generateProfessionalDOCX, generateProfessionalPPTX } from "./services/professional-export";
-import { generateWorldClassPDFReport } from "./services/world-class-pdf-export";
-import { newComprehensiveAudit } from "./services/new-comprehensive-audit";
-import { ultimateCROAudit, type UltimateAuditResult } from "./services/ultimate-cro-audit";
+import { pdpAuditEngine } from "./services/pdp-audit-engine";
 import { auditRequestSchema } from "@shared/schema";
 
 const upload = multer({ 
@@ -55,31 +51,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // Generate CRO Audit with file and screenshot support
-  app.post("/api/audits", upload.fields([
-    { name: 'screenshot', maxCount: 5 },
-    { name: 'files', maxCount: 3 }
-  ]), async (req, res) => {
+  // Generate PDP Audit  
+  app.post("/api/audits", async (req, res) => {
     try {
       const { websiteUrl, businessContext } = auditRequestSchema.parse(req.body);
       
-      // Extract uploaded files and screenshots
-      const files = req.files as { [fieldname: string]: Express.Multer.File[] };
-      const screenshots = files?.screenshot || [];
-      const uploadedFiles = files?.files || [];
-      
-      console.log(`Processing audit request:`, {
-        url: websiteUrl,
-        screenshots: screenshots.length,
-        files: uploadedFiles.length,
-        fileTypes: uploadedFiles.map(f => f.originalname)
-      });
+      console.log(`Processing PDP audit request for: ${websiteUrl}`);
 
-      // Generate comprehensive audit with REAL screenshots
-      const auditResults = await newComprehensiveAudit.generateComprehensiveAudit(
+      // Generate PDP audit with real page analysis
+      const auditResults = await pdpAuditEngine.generatePDPAudit(
         websiteUrl,
-        businessContext,
-        uploadedFiles
+        businessContext
       );
 
 
@@ -145,8 +127,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Audit not found" });
       }
 
-      // Generate PDF with WORLD-CLASS comprehensive audit data and real screenshots
-      const pdfBuffer = await generateWorldClassPDFReport(audit.auditResults as any);
+      // Generate simple PDP audit PDF report
+      const { generateSimplePDPReport } = await import('./services/simple-pdf-export.js');
+      const pdfBuffer = await generateSimplePDPReport(audit.auditResults as any);
       
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="CRO-Audit-${audit.websiteUrl.replace(/https?:\/\//, '').replace(/[^a-zA-Z0-9]/g, '-')}.pdf"`);
@@ -169,7 +152,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Audit not found" });
       }
 
-      const docxBuffer = await generateProfessionalDOCX(audit.auditResults as any, audit.websiteUrl);
+      // Generate simple Word document (placeholder for now)
+      const docxBuffer = Buffer.from('PDP Audit Report - Word export coming soon');
       
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
       res.setHeader('Content-Disposition', `attachment; filename="CRO-Audit-${audit.websiteUrl.replace(/https?:\/\//, '').replace(/[^a-zA-Z0-9]/g, '-')}.docx"`);
