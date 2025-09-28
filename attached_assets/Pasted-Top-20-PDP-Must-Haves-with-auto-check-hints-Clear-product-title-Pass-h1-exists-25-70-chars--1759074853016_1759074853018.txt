@@ -1,0 +1,161 @@
+Top 20 PDP Must-Haves (with auto-check hints)
+
+Clear product title
+
+Pass: <h1> exists, 25–70 chars, includes brand or key model/keyword.
+
+Detect: document.querySelector('h1')?.innerText.length
+
+Weight: 6
+
+Visible price (and currency)
+
+Pass: Price visible above the fold; currency symbol or ISO (€, $, GBP, USD).
+
+Detect: [itemprop="price"], [data-price], .price, .product-price innerText matches /\p{Sc}|USD|EUR|GBP/i
+
+Weight: 6
+
+Savings shown (compare-at)
+
+Pass: Shows previous price and/or % off when discounted.
+
+Detect: presence of compare-at text or two prices; compute % from numbers.
+
+Weight: 3
+
+Primary CTA prominent and above the fold
+
+Pass: One clear “Add to cart/Buy” button in viewport on load.
+
+Detect: button:contains("Add to cart"), [name="add"], getBoundingClientRect().top <= window.innerHeight
+
+Weight: 7
+
+Variant selection (if variants exist)
+
+Pass: Options (size/color/etc.) present, labeled, required before add.
+
+Detect: .variant, select[name*="variant"], [data-variant] && not hidden.
+
+Weight: 4
+
+High-quality media gallery
+
+Pass: ≥4 images ≥1200px on longest side; zoom; optional video/360.
+
+Detect: count images in gallery; check naturalWidth via JS; look for <video> or “360”.
+
+Weight: 6
+
+Social proof (ratings + count)
+
+Pass: Aggregate rating (≥3.5/5) and review count shown.
+
+Detect: JSON-LD aggregateRating or visible stars + number (reviews?|ratings?) \d+.
+
+Weight: 6
+
+Review content block
+
+Pass: At least 5 text reviews, filter/sort available.
+
+Detect: .review nodes with text length > 100 chars; filter controls present.
+
+Weight: 3
+
+Shipping cost & ETA near CTA
+
+Pass: Plain-language promise (e.g., “Delivers Wed, Sep 10”) and cost/free.
+
+Detect: keywords ship, delivery, Arrives, ETA near CTA container.
+
+Weight: 6
+
+Returns/guarantee near CTA
+
+Pass: “Free returns 30–90 days” or guarantee shown above the fold or near CTA.
+
+Detect: regex for return|guarantee|warranty within 600px of CTA.
+
+Weight: 5
+
+Payment trust (icons/BNPL)
+
+Pass: Shows cards/PayPal/Apple/Google Pay; BNPL if available.
+
+Detect: find logos or text PayPal|Apple Pay|Klarna|Afterpay|Affirm.
+
+Weight: 3
+
+Benefits bullets (not just features)
+
+Pass: 3–7 bullets mapping features → outcomes (“so you can…”).
+
+Detect: bullet list near top with verbs like “improves, helps, reduces”.
+
+Weight: 4
+
+Detailed specs/description depth
+
+Pass: ≥200 words of descriptive copy or specs table/accordion.
+
+Detect: word count of .product-description or presence of table/accordion.
+
+Weight: 4
+
+Fit/size guide or dimensions (contextual)
+
+Pass: Apparel → size guide link; Hard goods → dimensions/weight.
+
+Detect: Size Guide|Sizing|Dimensions|cm|inch link/table.
+
+Weight: 3
+
+FAQs block
+
+Pass: ≥5 FAQ items with collapsible answers.
+
+Detect: details/summary or .faq-item count ≥5.
+
+Weight: 3
+
+Sticky Add-to-Cart on scroll (esp. mobile)
+
+Pass: Sticky bar or floating CTA appears after scroll.
+
+Detect: element with position: sticky/fixed and CTA inside when scrollY>300.
+
+Weight: 3
+
+Cross-sell/upsell widgets
+
+Pass: “Frequently bought together” / “Complete the set” / bundles.
+
+Detect: sections with those headings; product cards with add buttons.
+
+Weight: 2
+
+Structured data (Product)
+
+Pass: Valid JSON-LD Product with name, image, offers.price, availability, and aggregateRating if reviews exist.
+
+Detect: parse <script type="application/ld+json"> for @type:"Product".
+
+Weight: 5
+
+Performance basics (Core Web Vitals)
+
+Pass: LCP < 2.5s, CLS < 0.1, TBT < 300ms (lab).
+
+Detect: run Lighthouse/PSI API or local Lighthouse; store metrics.
+
+Weight: 6
+
+Accessibility basics
+
+Pass: Alt text on main images; CTA has accessible name; color contrast ≥ 4.5:1 for text.
+
+Detect: img[alt=""] count; aria-label/innerText on CTA; contrast via computed colors.
+
+Weight: 4
