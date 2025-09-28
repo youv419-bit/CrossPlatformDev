@@ -1,0 +1,314 @@
+import fetch from 'node-fetch';
+import { PDPAuditResults, PageAnalysis, PDPCriteria } from '@shared/schema';
+import { pageDiscoveryService, DiscoveredPage } from './page-discovery-service';
+import { multiAI } from './ai-providers';
+import { PDPAuditEngine } from './pdp-audit-engine';
+
+export class AIPDPAuditEngine {
+  
+  // 20 PDP criteria based on specification
+  private readonly PDP_CRITERIA = [
+    { id: 'clear-product-title', name: 'Clear product title', description: '<h1> exists, 25–70 chars, includes brand or key model/keyword.', weight: 6 },
+    { id: 'visible-price', name: 'Visible price (and currency)', description: 'Price visible above the fold; currency symbol or ISO (€, $, GBP, USD).', weight: 6 },
+    { id: 'savings-shown', name: 'Savings shown (compare-at)', description: 'Shows previous price and/or % off when discounted.', weight: 3 },
+    { id: 'primary-cta', name: 'Primary CTA prominent and above the fold', description: 'One clear "Add to cart/Buy" button in viewport on load.', weight: 7 },
+    { id: 'variant-selection', name: 'Variant selection (if variants exist)', description: 'Options (size/color/etc.) present, labeled, required before add.', weight: 4 },
+    { id: 'media-gallery', name: 'High-quality media gallery', description: '≥4 images ≥1200px on longest side; zoom; optional video/360.', weight: 6 },
+    { id: 'social-proof', name: 'Social proof (ratings + count)', description: 'Aggregate rating (≥3.5/5) and review count shown.', weight: 6 },
+    { id: 'review-content', name: 'Review content block', description: 'At least 5 text reviews, filter/sort available.', weight: 3 },
+    { id: 'shipping-info', name: 'Shipping cost & ETA near CTA', description: 'Plain-language promise (e.g., "Delivers Wed, Sep 10") and cost/free.', weight: 6 },
+    { id: 'returns-guarantee', name: 'Returns/guarantee near CTA', description: 'Return policy, guarantee, or risk reversal near purchase button.', weight: 4 },
+    { id: 'payment-methods', name: 'Payment methods', description: 'Show accepted payment icons/methods near CTA.', weight: 3 },
+    { id: 'urgency-scarcity', name: 'Urgency & scarcity cues', description: 'Limited time/quantity indicators if genuine.', weight: 2 },
+    { id: 'product-description', name: 'Product description & benefits', description: 'Clear benefit-focused copy, not just features.', weight: 5 },
+    { id: 'specifications', name: 'Product specifications', description: 'Technical details, dimensions, material info.', weight: 3 },
+    { id: 'related-products', name: 'Related/upsell products', description: 'Complementary items or upgrades shown.', weight: 2 },
+    { id: 'mobile-optimization', name: 'Mobile-optimized experience', description: 'Touch-friendly buttons, readable text, proper scaling.', weight: 6 },
+    { id: 'page-speed', name: 'Page load speed', description: 'Fast loading, optimized images, minimal blocking.', weight: 5 },
+    { id: 'trust-badges', name: 'Trust badges & security', description: 'SSL indicators, company info, certifications.', weight: 4 },
+    { id: 'breadcrumbs', name: 'Breadcrumb navigation', description: 'Clear path showing category > product location.', weight: 2 },
+    { id: 'faq-section', name: 'FAQ or help section', description: 'Common questions answered on or near the page.', weight: 3 }
+  ];
+
+  private technicalFallback = new PDPAuditEngine();
+
+  /**
+   * Performs AI-powered PDP audit with technical fallback
+   */
+  async auditWebsite(websiteUrl: string, businessContext?: string): Promise<PDPAuditResults> {
+    console.log(`🤖 Starting AI-powered PDP audit for: ${websiteUrl}`);
+
+    try {
+      // 1. Discover pages
+      const discoveredPages = await pageDiscoveryService.discoverPages(websiteUrl);
+      console.log(`📄 Discovered ${discoveredPages.length} pages for analysis`);
+
+      // 2. Analyze each page with AI
+      const pageAnalyses: PageAnalysis[] = [];
+      
+      for (const page of discoveredPages) {
+        try {
+          const analysis = await this.analyzePageWithAI(page, businessContext);
+          pageAnalyses.push(analysis);
+        } catch (aiError) {
+          console.log(`⚠️ AI analysis failed for ${page.url}, using technical fallback`);
+          // Use technical fallback for this page
+          const fallbackAnalysis = await this.technicalFallback.analyzePage(page);
+          pageAnalyses.push(fallbackAnalysis);
+        }
+      }
+
+      // 3. Calculate overall scores
+      const { overallScore, totalWeightedScore, maxPossibleScore } = this.calculateOverallScore(pageAnalyses);
+
+      // 4. Generate executive summary and top issues
+      const executiveSummary = this.generateExecutiveSummary(pageAnalyses, overallScore);
+      const topIssues = this.extractTopIssues(pageAnalyses);
+
+      const results: PDPAuditResults = {
+        websiteUrl,
+        businessContext,
+        pages: pageAnalyses,
+        overallScore,
+        totalWeightedScore,
+        maxPossibleScore,
+        executiveSummary,
+        topIssues,
+        createdAt: new Date().toISOString()
+      };
+
+      console.log(`✅ AI-powered PDP audit completed with ${overallScore}% score`);
+      return results;
+
+    } catch (error) {
+      console.log(`❌ AI audit failed completely, falling back to technical analysis`);
+      // Complete fallback to technical engine
+      return await this.technicalFallback.auditWebsite(websiteUrl, businessContext);
+    }
+  }
+
+  /**
+   * Analyze a single page using AI
+   */
+  private async analyzePageWithAI(page: DiscoveredPage, businessContext?: string): Promise<PageAnalysis> {
+    console.log(`🔍 AI analyzing ${page.type} page: ${page.url}`);
+
+    // Fetch page HTML for AI analysis
+    const htmlContent = await this.fetchPageHTML(page.url);
+    
+    // Build AI prompt for PDP analysis
+    const prompt = this.buildPDPAnalysisPrompt(page.url, htmlContent, page.type, businessContext);
+    
+    // Get AI analysis
+    const aiResponse = await multiAI.generateCROAudit(page.url, businessContext, htmlContent);
+    
+    // Convert AI response to our PDP criteria format
+    const criteria = this.convertAIResponseToPDPCriteria(aiResponse);
+    
+    // Calculate page score
+    const pageScore = this.calculatePageScore(criteria);
+
+    return {
+      pageType: page.type,
+      pageUrl: page.url,
+      pageTitle: page.title,
+      criteria,
+      pageScore
+    };
+  }
+
+  /**
+   * Fetch HTML content for AI analysis
+   */
+  private async fetchPageHTML(url: string): Promise<string> {
+    try {
+      const response = await fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
+        },
+        timeout: 10000
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const html = await response.text();
+      
+      // Truncate HTML to manageable size for AI (keep first 50KB)
+      const truncatedHtml = html.length > 50000 ? html.substring(0, 50000) + '...[truncated]' : html;
+      
+      return truncatedHtml;
+    } catch (error) {
+      console.error(`Error fetching ${url}:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Build specialized prompt for PDP analysis
+   */
+  private buildPDPAnalysisPrompt(url: string, htmlContent: string, pageType: string, businessContext?: string): string {
+    return `You are a world-class Product Detail Page (PDP) optimization expert analyzing: ${url}
+
+PAGE TYPE: ${pageType.toUpperCase()}
+${businessContext ? `BUSINESS CONTEXT: ${businessContext}` : ''}
+
+HTML CONTENT TO ANALYZE:
+${htmlContent}
+
+ANALYSIS TASK: Evaluate this ${pageType} page against the 20 PDP criteria below. For each criterion, determine:
+- Status: "pass" (fully meets criteria), "partial" (partially meets), or "fail" (doesn't meet)
+- Score: 0-100 based on how well it meets the criterion
+- Findings: Specific observations about what was found/missing
+- Recommendations: Actionable improvements
+
+20 PDP CRITERIA TO EVALUATE:
+${this.PDP_CRITERIA.map((c, i) => `${i + 1}. ${c.name} (Weight: ${c.weight}): ${c.description}`).join('\n')}
+
+Return ONLY a JSON object with this exact structure:
+{
+  "criteriaAnalysis": [
+    {
+      "id": "clear-product-title",
+      "name": "Clear product title",
+      "status": "pass|partial|fail",
+      "score": 85,
+      "findings": ["Specific finding 1", "Specific finding 2"],
+      "recommendations": ["Actionable recommendation 1", "Actionable recommendation 2"]
+    }
+    // ... repeat for all 20 criteria
+  ]
+}
+
+IMPORTANT: 
+- Be specific and factual based on the HTML content
+- For homepage pages, evaluate PDP criteria as applicable (some may not apply)
+- Provide genuine analysis, not generic recommendations
+- Focus on conversion optimization for e-commerce`;
+  }
+
+  /**
+   * Convert AI response to PDP criteria format
+   */
+  private convertAIResponseToPDPCriteria(aiResponse: any): PDPCriteria[] {
+    const criteria: PDPCriteria[] = [];
+
+    for (const criterion of this.PDP_CRITERIA) {
+      // Find matching criterion in AI response
+      const aiCriterion = aiResponse.criteriaAnalysis?.find((c: any) => c.id === criterion.id);
+      
+      if (aiCriterion) {
+        criteria.push({
+          id: criterion.id,
+          name: criterion.name,
+          description: criterion.description,
+          weight: criterion.weight,
+          status: aiCriterion.status || 'fail',
+          score: Math.max(0, Math.min(100, aiCriterion.score || 0)),
+          findings: Array.isArray(aiCriterion.findings) ? aiCriterion.findings : ['No specific findings available'],
+          recommendations: Array.isArray(aiCriterion.recommendations) ? aiCriterion.recommendations : ['No recommendations available'],
+          detectMethod: `AI analysis of ${criterion.name.toLowerCase()}`
+        });
+      } else {
+        // Fallback for missing criteria
+        criteria.push({
+          id: criterion.id,
+          name: criterion.name,
+          description: criterion.description,
+          weight: criterion.weight,
+          status: 'fail',
+          score: 0,
+          findings: ['Could not analyze this criterion'],
+          recommendations: [`Implement ${criterion.name.toLowerCase()} according to best practices`],
+          detectMethod: `AI analysis of ${criterion.name.toLowerCase()}`
+        });
+      }
+    }
+
+    return criteria;
+  }
+
+  /**
+   * Calculate page score based on weighted criteria
+   */
+  private calculatePageScore(criteria: PDPCriteria[]): number {
+    const totalWeightedScore = criteria.reduce((sum, criterion) => {
+      return sum + (criterion.score * criterion.weight);
+    }, 0);
+
+    const maxPossibleScore = criteria.reduce((sum, criterion) => {
+      return sum + (100 * criterion.weight);
+    }, 0);
+
+    return maxPossibleScore > 0 ? Math.round((totalWeightedScore / maxPossibleScore) * 100) : 0;
+  }
+
+  /**
+   * Calculate overall score across all pages
+   */
+  private calculateOverallScore(pageAnalyses: PageAnalysis[]) {
+    const totalWeightedScore = pageAnalyses.reduce((sum, page) => {
+      return sum + page.criteria.reduce((pageSum, criterion) => {
+        return pageSum + (criterion.score * criterion.weight);
+      }, 0);
+    }, 0);
+
+    const maxPossibleScore = pageAnalyses.reduce((sum, page) => {
+      return sum + page.criteria.reduce((pageSum, criterion) => {
+        return pageSum + (100 * criterion.weight);
+      }, 0);
+    }, 0);
+
+    const overallScore = maxPossibleScore > 0 ? Math.round((totalWeightedScore / maxPossibleScore) * 100) : 0;
+
+    return { overallScore, totalWeightedScore, maxPossibleScore };
+  }
+
+  /**
+   * Generate executive summary
+   */
+  private generateExecutiveSummary(pageAnalyses: PageAnalysis[], overallScore: number): string {
+    const pageCount = pageAnalyses.length;
+    const failingCriteria = pageAnalyses.flatMap(page => 
+      page.criteria.filter(c => c.status === 'fail')
+    );
+
+    const topFailures = failingCriteria
+      .sort((a, b) => b.weight - a.weight)
+      .slice(0, 3)
+      .map(c => c.name.toLowerCase())
+      .join(', ');
+
+    return `PDP audit completed for ${pageCount} page${pageCount > 1 ? 's' : ''} with an overall score of ${overallScore}%. ${
+      topFailures ? `Key areas for improvement include ${topFailures}.` : ''
+    } Focus on high-impact criteria to improve conversion rates.`;
+  }
+
+  /**
+   * Extract top priority issues
+   */
+  private extractTopIssues(pageAnalyses: PageAnalysis[]) {
+    const allIssues = pageAnalyses.flatMap(page => 
+      page.criteria
+        .filter(c => c.status === 'fail' || (c.status === 'partial' && c.score < 60))
+        .map(c => ({
+          criterion: c.name,
+          impact: c.weight >= 6 ? 'high' as const : c.weight >= 4 ? 'medium' as const : 'low' as const,
+          description: c.findings[0] || `${c.name} needs improvement`,
+          recommendation: c.recommendations[0] || `Implement ${c.name.toLowerCase()} best practices`
+        }))
+    );
+
+    // Return top 5 issues sorted by impact (weight)
+    return allIssues
+      .sort((a, b) => {
+        const impactOrder = { high: 3, medium: 2, low: 1 };
+        return impactOrder[b.impact] - impactOrder[a.impact];
+      })
+      .slice(0, 5);
+  }
+}
+
+// Export singleton instance
+export const aiPDPAuditEngine = new AIPDPAuditEngine();
