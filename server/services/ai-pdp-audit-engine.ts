@@ -118,15 +118,55 @@ export class AIPDPAuditEngine {
   }
 
   /**
-   * Fetch HTML content for AI analysis
+   * Fetch HTML content for AI analysis with SSRF protection
    */
   private async fetchPageHTML(url: string): Promise<string> {
     try {
+      // Basic URL validation
+      const parsedUrl = new URL(url);
+      
+      // Only allow HTTP/HTTPS schemes
+      if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+        throw new Error('Only HTTP and HTTPS URLs are allowed');
+      }
+      
+      // Block common internal/private IP ranges (basic protection)
+      const hostname = parsedUrl.hostname;
+      if (
+        hostname === 'localhost' ||
+        hostname.startsWith('127.') ||
+        hostname.startsWith('10.') ||
+        hostname.startsWith('192.168.') ||
+        hostname.match(/^172\.(1[6-9]|2[0-9]|3[01])\./) ||
+        hostname.startsWith('169.254.') || // Link-local
+        hostname.startsWith('::1') || // IPv6 localhost
+        hostname.includes('metadata') // Common cloud metadata services
+      ) {
+        throw new Error('Access to private/internal addresses is not allowed');
+      }
+
+      // Create abort controller for timeout
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+
       const response = await fetch(url, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
-        }
+        },
+        signal: controller.signal,
+        redirect: 'manual' // Don't follow redirects automatically
       });
+
+      clearTimeout(timeoutId);
+
+      // Check for redirects and validate redirect URLs
+      if (response.status >= 300 && response.status < 400) {
+        const location = response.headers.get('location');
+        if (location) {
+          // For simplicity, just reject redirects to avoid redirect chains
+          throw new Error('Redirects are not allowed for security reasons');
+        }
+      }
 
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
@@ -134,11 +174,19 @@ export class AIPDPAuditEngine {
 
       const html = await response.text();
       
+      // Limit response size (1MB max)
+      if (html.length > 1024 * 1024) {
+        throw new Error('Response too large (max 1MB allowed)');
+      }
+      
       // Truncate HTML to manageable size for AI (keep first 50KB)
       const truncatedHtml = html.length > 50000 ? html.substring(0, 50000) + '...[truncated]' : html;
       
       return truncatedHtml;
     } catch (error) {
+      if (error.name === 'AbortError') {
+        throw new Error('Request timeout - page took too long to load');
+      }
       console.error(`Error fetching ${url}:`, error);
       throw error;
     }

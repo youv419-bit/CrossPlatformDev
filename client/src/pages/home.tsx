@@ -5,7 +5,7 @@ import { Link } from "wouter";
 import AuditForm from "@/components/audit-form";
 import AuditResults from "@/components/audit-results";
 import LoadingState from "@/components/loading-state";
-import type { AuditResults as AuditResultsType } from "@shared/schema";
+import type { PDPAuditResults as AuditResultsType } from "@shared/schema";
 
 export default function Home() {
   const [currentView, setCurrentView] = useState<'form' | 'loading' | 'results'>('form');
