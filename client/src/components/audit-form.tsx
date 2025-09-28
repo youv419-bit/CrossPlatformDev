@@ -1,25 +1,22 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Globe, Building, Image, Search, Gauge, Bot, Download, CloudUpload } from "lucide-react";
+import { Globe, Building, Search, BarChart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { auditRequestSchema, type AuditRequest, type AuditResults } from "@shared/schema";
-import { apiRequest } from "@/lib/queryClient";
+import { auditRequestSchema, type AuditRequest, type PDPAuditResults } from "@shared/schema";
 
 interface AuditFormProps {
   onAuditStart: (url: string) => void;
-  onAuditComplete: (results: AuditResults) => void;
+  onAuditComplete: (results: PDPAuditResults) => void;
 }
 
 export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [selectedScreenshots, setSelectedScreenshots] = useState<File[]>([]);
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const { toast } = useToast();
 
   const form = useForm<AuditRequest>({
@@ -30,90 +27,17 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
     },
   });
 
-  const handleScreenshotSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files || []);
-    const validFiles = files.filter(file => {
-      if (file.size > 10 * 1024 * 1024) {
-        toast({
-          title: "File too large",
-          description: `${file.name} is too large. Please select files smaller than 10MB`,
-          variant: "destructive",
-        });
-        return false;
-      }
-      if (!file.type.startsWith('image/')) {
-        toast({
-          title: "Invalid file type",
-          description: `${file.name} is not an image file`,
-          variant: "destructive",
-        });
-        return false;
-      }
-      return true;
-    });
-    
-    setSelectedScreenshots(prev => [...prev, ...validFiles].slice(0, 5)); // Max 5 screenshots
-  };
-
-  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files || []);
-    const validFiles = files.filter(file => {
-      if (file.size > 10 * 1024 * 1024) {
-        toast({
-          title: "File too large",
-          description: `${file.name} is too large. Please select files smaller than 10MB`,
-          variant: "destructive",
-        });
-        return false;
-      }
-      
-      const validTypes = ['.pdf', '.docx', '.pptx'];
-      const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase();
-      if (!validTypes.includes(fileExtension)) {
-        toast({
-          title: "Invalid file type",
-          description: `${file.name} must be PDF, Word, or PowerPoint format`,
-          variant: "destructive",
-        });
-        return false;
-      }
-      return true;
-    });
-    
-    setSelectedFiles(prev => [...prev, ...validFiles].slice(0, 3)); // Max 3 files
-  };
-
-  const removeScreenshot = (index: number) => {
-    setSelectedScreenshots(prev => prev.filter((_, i) => i !== index));
-  };
-
-  const removeFile = (index: number) => {
-    setSelectedFiles(prev => prev.filter((_, i) => i !== index));
-  };
-
   const onSubmit = async (data: AuditRequest) => {
     setIsSubmitting(true);
     onAuditStart(data.websiteUrl);
 
     try {
-      const formData = new FormData();
-      formData.append("websiteUrl", data.websiteUrl);
-      if (data.businessContext) {
-        formData.append("businessContext", data.businessContext);
-      }
-      // Add multiple screenshots
-      selectedScreenshots.forEach(file => {
-        formData.append("screenshot", file);
-      });
-      
-      // Add multiple files (PDF/Word/PowerPoint)
-      selectedFiles.forEach(file => {
-        formData.append("files", file);
-      });
-
       const response = await fetch("/api/audits", {
         method: "POST",
-        body: formData,
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
         credentials: "include",
       });
 
@@ -126,8 +50,8 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
       onAuditComplete(results);
       
       toast({
-        title: "Audit Complete!",
-        description: "Your CRO audit has been generated successfully.",
+        title: "PDP Audit Complete!",
+        description: "Your Product Detail Page audit has been generated successfully.",
       });
     } catch (error) {
       console.error("Error generating audit:", error);
@@ -144,14 +68,14 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
     <div>
       {/* Hero Section */}
       <div className="text-center mb-8">
-        <h2 className="text-3xl font-bold text-gray-900 mb-4">Comprehensive CRO Website Audit</h2>
+        <h2 className="text-3xl font-bold text-gray-900 mb-4">Product Detail Page (PDP) Audit</h2>
         <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-          Get expert-level conversion rate optimization insights for your website. Our AI-powered audit analyzes 11 critical areas to boost your conversions.
+          Get comprehensive analysis of your website's homepage and product pages against 20 essential PDP criteria to improve conversion rates.
         </p>
       </div>
 
       {/* Form Card */}
-      <Card className="max-w-4xl mx-auto mb-12">
+      <Card className="max-w-3xl mx-auto mb-12">
         <CardContent className="p-8">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -168,13 +92,14 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
                     </FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="https://example.com"
                         {...field}
-                        className="text-gray-900"
+                        placeholder="https://example.com"
+                        className="text-lg py-3"
+                        data-testid="input-website-url"
                       />
                     </FormControl>
                     <FormDescription>
-                      Enter the complete URL of the website you want to audit
+                      Enter the main website URL. We'll automatically find your homepage and product pages for analysis.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -189,175 +114,90 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
                   <FormItem>
                     <FormLabel className="flex items-center text-sm font-semibold text-gray-900">
                       <Building className="mr-2 h-4 w-4 text-primary" />
-                      Business Context <span className="text-gray-600 font-normal">(Optional)</span>
+                      Business Context (Optional)
                     </FormLabel>
                     <FormControl>
                       <Textarea
-                        placeholder="Describe your business, target audience, main conversion goals, or any specific areas of concern..."
-                        rows={4}
-                        className="text-gray-900 resize-none"
                         {...field}
+                        placeholder="Describe your business, target audience, products, or specific goals..."
+                        className="min-h-[100px]"
+                        data-testid="textarea-business-context"
                       />
                     </FormControl>
                     <FormDescription>
-                      Additional context helps provide more targeted recommendations
+                      Tell us about your business to get more targeted recommendations.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
               />
 
-              {/* Screenshot Upload */}
-              <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">
-                  <Image className="mr-2 h-4 w-4 text-primary inline" />
-                  Screenshot Analysis <span className="text-gray-600 font-normal">(Optional)</span>
-                </label>
-                <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-primary transition-colors">
-                  <CloudUpload className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                  <p className="text-gray-600 mb-2">
-                    {selectedScreenshots.length > 0 
-                      ? `${selectedScreenshots.length} screenshot(s) selected` 
-                      : "Upload screenshots for visual analysis (up to 5)"}
-                  </p>
-                  <p className="text-sm text-gray-500 mb-4">Supports PNG, JPG up to 10MB each</p>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={handleScreenshotSelect}
-                    className="hidden"
-                    id="screenshot-upload"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => document.getElementById('screenshot-upload')?.click()}
-                  >
-                    Choose File
-                  </Button>
-                </div>
-              </div>
-
-              {/* File Upload Section */}
-              <div>
-                <label className="block text-sm font-semibold text-gray-900 mb-2">
-                  <Image className="mr-2 h-4 w-4 text-primary inline" />
-                  Document Analysis <span className="text-gray-600 font-normal">(Optional)</span>
-                </label>
-                <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-primary transition-colors">
-                  <CloudUpload className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                  <p className="text-gray-600 mb-2">
-                    {selectedFiles.length > 0 
-                      ? `${selectedFiles.length} file(s) selected for analysis` 
-                      : "Upload PDF, Word, or PowerPoint files for content analysis (up to 3)"}
-                  </p>
-                  <p className="text-sm text-gray-500 mb-4">Supports .pdf, .docx, .pptx up to 10MB each</p>
-                  <input
-                    type="file"
-                    accept=".pdf,.docx,.pptx"
-                    multiple
-                    onChange={handleFileSelect}
-                    className="hidden"
-                    id="file-upload"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => document.getElementById('file-upload')?.click()}
-                    className="mr-2"
-                  >
-                    Choose Files
-                  </Button>
-                </div>
-                
-                {/* Display selected files */}
-                {selectedFiles.length > 0 && (
-                  <div className="mt-4 space-y-2">
-                    <p className="text-sm font-medium text-gray-700">Selected Files:</p>
-                    {selectedFiles.map((file, index) => (
-                      <div key={index} className="flex items-center justify-between bg-gray-50 p-2 rounded">
-                        <span className="text-sm text-gray-600">{file.name}</span>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removeFile(index)}
-                          className="text-red-600 hover:text-red-800"
-                        >
-                          Remove
-                        </Button>
-                      </div>
-                    ))}
+              {/* Audit Coverage Info */}
+              <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                <h4 className="text-sm font-semibold text-blue-900 mb-2 flex items-center">
+                  <BarChart className="mr-2 h-4 w-4" />
+                  What We'll Analyze
+                </h4>
+                <div className="text-sm text-blue-800 space-y-1">
+                  <p>• <strong>Homepage Analysis:</strong> Overall structure and conversion elements</p>
+                  <p>• <strong>Product Page Analysis:</strong> 20 essential PDP criteria including:</p>
+                  <div className="ml-4 mt-2 grid grid-cols-2 gap-1 text-xs">
+                    <span>✓ Product titles & pricing</span>
+                    <span>✓ Call-to-action placement</span>
+                    <span>✓ Media gallery quality</span>
+                    <span>✓ Social proof & reviews</span>
+                    <span>✓ Shipping & returns info</span>
+                    <span>✓ Mobile optimization</span>
+                    <span>✓ Payment trust signals</span>
+                    <span>✓ Performance metrics</span>
                   </div>
-                )}
-                
-                {/* Display selected screenshots */}
-                {selectedScreenshots.length > 0 && (
-                  <div className="mt-4 space-y-2">
-                    <p className="text-sm font-medium text-gray-700">Selected Screenshots:</p>
-                    {selectedScreenshots.map((file, index) => (
-                      <div key={index} className="flex items-center justify-between bg-gray-50 p-2 rounded">
-                        <span className="text-sm text-gray-600">{file.name}</span>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removeScreenshot(index)}
-                          className="text-red-600 hover:text-red-800"
-                        >
-                          Remove
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                </div>
               </div>
 
               {/* Submit Button */}
-              <div className="pt-4">
-                <Button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full py-4 text-lg font-semibold bg-primary hover:bg-blue-700 transform hover:scale-[1.02] transition-all duration-200"
-                >
-                  <Search className="mr-3 h-5 w-5" />
-                  {isSubmitting ? "Analyzing Website..." : "Generate CRO Audit"}
-                </Button>
-                <p className="text-sm text-gray-500 text-center mt-3">
-                  Audit typically takes 30-60 seconds to complete
-                </p>
-              </div>
+              <Button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full text-lg py-3 bg-primary hover:bg-primary/90 disabled:opacity-50"
+                data-testid="button-generate-audit"
+              >
+                {isSubmitting ? (
+                  <div className="flex items-center">
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    Analyzing Website...
+                  </div>
+                ) : (
+                  <div className="flex items-center">
+                    <Search className="mr-2 h-5 w-5" />
+                    Generate PDP Audit
+                  </div>
+                )}
+              </Button>
             </form>
           </Form>
         </CardContent>
       </Card>
 
-      {/* Features Grid */}
-      <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-        <Card className="text-center p-6">
-          <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mx-auto mb-4">
-            <Gauge className="text-primary text-xl h-6 w-6" />
+      {/* Features Section */}
+      <div className="text-center">
+        <h3 className="text-xl font-semibold text-gray-900 mb-4">Technical Analysis Features</h3>
+        <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+          <div className="p-4">
+            <BarChart className="h-8 w-8 text-primary mx-auto mb-2" />
+            <h4 className="font-semibold text-gray-900">20-Point PDP Analysis</h4>
+            <p className="text-sm text-gray-600">Comprehensive evaluation against industry best practices</p>
           </div>
-          <h3 className="font-semibold text-gray-900 mb-2">11-Point Analysis</h3>
-          <p className="text-sm text-gray-600">Comprehensive audit covering all critical CRO elements</p>
-        </Card>
-        
-        <Card className="text-center p-6">
-          <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mx-auto mb-4">
-            <Bot className="text-green-600 text-xl h-6 w-6" />
+          <div className="p-4">
+            <Globe className="h-8 w-8 text-primary mx-auto mb-2" />
+            <h4 className="font-semibold text-gray-900">Auto Page Discovery</h4>
+            <p className="text-sm text-gray-600">Automatically finds and analyzes your key pages</p>
           </div>
-          <h3 className="font-semibold text-gray-900 mb-2">AI-Powered Insights</h3>
-          <p className="text-sm text-gray-600">Expert-level recommendations using advanced AI analysis</p>
-        </Card>
-        
-        <Card className="text-center p-6">
-          <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mx-auto mb-4">
-            <Download className="text-purple-600 text-xl h-6 w-6" />
+          <div className="p-4">
+            <Building className="h-8 w-8 text-primary mx-auto mb-2" />
+            <h4 className="font-semibold text-gray-900">Actionable Insights</h4>
+            <p className="text-sm text-gray-600">Get specific recommendations to improve conversions</p>
           </div>
-          <h3 className="font-semibold text-gray-900 mb-2">Export Ready</h3>
-          <p className="text-sm text-gray-600">Professional reports ready for stakeholder sharing</p>
-        </Card>
+        </div>
       </div>
     </div>
   );

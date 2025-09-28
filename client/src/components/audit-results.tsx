@@ -1,66 +1,76 @@
 import { useState } from "react";
-import { Calendar, BarChart, Share, Download, Plus, Rocket, ClipboardList, ChevronDown, ChevronRight, CheckCircle, AlertTriangle, XCircle, Lightbulb, FileText, File } from "lucide-react";
+import { Calendar, BarChart, Download, Plus, ChevronDown, ChevronRight, CheckCircle, AlertTriangle, XCircle, Globe, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import type { AuditResults, AuditSection } from "@shared/schema";
+import type { PDPAuditResults } from "@shared/schema";
 
 interface AuditResultsProps {
-  results: AuditResults & { id?: number };
+  results: PDPAuditResults & { id?: number };
   websiteUrl: string;
   onNewAudit: () => void;
 }
 
 export default function AuditResults({ results, websiteUrl, onNewAudit }: AuditResultsProps) {
-  const [openSections, setOpenSections] = useState<Record<number, boolean>>({});
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
+  const [openPages, setOpenPages] = useState<Record<string, boolean>>({ homepage: true, product: true });
 
-  // Handle both Standard and Ultimate audit result formats
-  const sections = results.sections || (results as any).aiAnalysis?.sections || [];
-  const topRecommendations = results.topRecommendations || (results as any).aiAnalysis?.topRecommendations || [];
-  
-  // Extract scores from either format
-  const overallScore = results.overallScore || (results as any).scores?.overall * 10 || 75;
-  const mobileScore = results.mobileScore || (results as any).scores?.mobile * 10 || 70;
-  const priorityIssues = results.priorityIssues || (results as any).criticalFindings?.mobileIssues?.length || 0;
-  const estimatedImpact = results.estimatedImpact || "15-25%";
-
-  const toggleSection = (index: number) => {
+  const toggleSection = (pageType: string, criterionId: string) => {
+    const key = `${pageType}-${criterionId}`;
     setOpenSections(prev => ({
       ...prev,
-      [index]: !prev[index]
+      [key]: !prev[key]
+    }));
+  };
+
+  const togglePage = (pageType: string) => {
+    setOpenPages(prev => ({
+      ...prev,
+      [pageType]: !prev[pageType]
     }));
   };
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'good':
+      case 'pass':
         return <CheckCircle className="h-4 w-4 text-green-600" />;
-      case 'needs_attention':
+      case 'partial':
         return <AlertTriangle className="h-4 w-4 text-amber-600" />;
-      case 'critical':
+      case 'fail':
         return <XCircle className="h-4 w-4 text-red-600" />;
       default:
         return <AlertTriangle className="h-4 w-4 text-gray-600" />;
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'good':
-        return <Badge className="cro-status-good">Good</Badge>;
-      case 'needs_attention':
-        return <Badge className="cro-status-warning">Needs Attention</Badge>;
-      case 'critical':
-        return <Badge className="cro-status-critical">Critical</Badge>;
+  const getStatusBadge = (status: string, score: number) => {
+    const className = status === 'pass' ? 'bg-green-100 text-green-800' :
+                    status === 'partial' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800';
+    
+    return (
+      <Badge className={className}>
+        {status.toUpperCase()} ({score}%)
+      </Badge>
+    );
+  };
+
+  const getImpactColor = (impact: string) => {
+    switch (impact) {
+      case 'high':
+        return 'text-red-600 bg-red-50 border-red-200';
+      case 'medium':
+        return 'text-amber-600 bg-amber-50 border-amber-200';
+      case 'low':
+        return 'text-gray-600 bg-gray-50 border-gray-200';
       default:
-        return <Badge variant="secondary">Unknown</Badge>;
+        return 'text-gray-600 bg-gray-50 border-gray-200';
     }
   };
 
-  const formatDate = (date: string | Date) => {
-    return new Date(date).toLocaleDateString('en-US', {
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'long',
       day: 'numeric'
@@ -77,278 +87,273 @@ export default function AuditResults({ results, websiteUrl, onNewAudit }: AuditR
     }
   };
 
-  const handleExportDOCX = () => {
+  const handleExportWord = () => {
     console.log('Export Word clicked, audit ID:', results.id);
     if (results.id) {
       window.open(`/api/audits/${results.id}/export/docx`, '_blank');
     } else {
       console.error('No audit ID available for Word export');
-      alert('Unable to export Word document: Audit ID not found. Please try generating a new audit.');
+      alert('Unable to export Word document: Audit ID not found.');
     }
   };
 
   return (
-    <div>
-      {/* Results Header */}
-      <Card className="mb-8">
-        <CardContent className="p-8">
-          <div className="flex items-start justify-between flex-wrap gap-4">
-            <div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">CRO Audit Results</h2>
-              <p className="text-gray-600 mb-4">Audit completed for: {websiteUrl}</p>
-              <div className="flex items-center space-x-6 text-sm">
-                <div className="flex items-center text-green-600">
-                  <CheckCircle className="mr-2 h-4 w-4" />
-                  <span className="font-medium">Audit Complete</span>
-                </div>
-                <div className="flex items-center text-gray-600">
-                  <Calendar className="mr-2 h-4 w-4" />
-                  <span>{formatDate(new Date())}</span>
-                </div>
-                <div className="flex items-center text-gray-600">
-                  <BarChart className="mr-2 h-4 w-4" />
-                  <span>{results.sections?.length || (results as any).aiAnalysis?.sections?.length || 0} Sections Analyzed</span>
-                </div>
-              </div>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 rounded-xl border border-blue-200">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">PDP Audit Results</h2>
+            <p className="text-gray-600">
+              Analysis completed for: <span className="font-semibold">{results.websiteUrl}</span>
+            </p>
+            <p className="text-sm text-gray-500 mt-1">
+              Audit Date: {formatDate(results.createdAt)}
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Button onClick={onNewAudit} variant="outline" className="gap-2" data-testid="button-new-audit">
+              <Plus className="h-4 w-4" />
+              New Audit
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button className="gap-2" data-testid="button-export">
+                  <Download className="h-4 w-4" />
+                  Export Report
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onClick={handleExportPDF} data-testid="menu-export-pdf">
+                  <Download className="h-4 w-4 mr-2" />
+                  Export as PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExportWord} data-testid="menu-export-word">
+                  <Download className="h-4 w-4 mr-2" />
+                  Export as Word
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+      </div>
+
+      {/* Overall Score Card */}
+      <Card>
+        <CardContent className="p-6">
+          <div className="grid md:grid-cols-4 gap-6">
+            <div className="text-center">
+              <div className="text-3xl font-bold text-blue-600 mb-2">{results.overallScore}%</div>
+              <div className="text-sm text-gray-600">Overall Score</div>
             </div>
-            <div className="flex items-center space-x-3">
-              <Button variant="outline">
-                <Share className="mr-2 h-4 w-4" />
-                Share
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button>
-                    <Download className="mr-2 h-4 w-4" />
-                    Export Report
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  <DropdownMenuItem onClick={handleExportPDF}>
-                    <FileText className="mr-2 h-4 w-4" />
-                    Download PDF
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleExportDOCX}>
-                    <File className="mr-2 h-4 w-4" />
-                    Download Word Doc
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+            <div className="text-center">
+              <div className="text-3xl font-bold text-green-600 mb-2">{results.pages.length}</div>
+              <div className="text-sm text-gray-600">Pages Analyzed</div>
+            </div>
+            <div className="text-center">
+              <div className="text-3xl font-bold text-amber-600 mb-2">{results.topIssues.length}</div>
+              <div className="text-sm text-gray-600">Priority Issues</div>
+            </div>
+            <div className="text-center">
+              <div className="text-3xl font-bold text-purple-600 mb-2">20</div>
+              <div className="text-sm text-gray-600">PDP Criteria</div>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Quick Overview Cards */}
-      <div className="grid md:grid-cols-4 gap-6 mb-8">
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="font-semibold text-gray-900">Overall Score</h3>
-              <BarChart className="h-5 w-5 text-yellow-500" />
-            </div>
-            <div className="text-2xl font-bold text-primary mb-1">{overallScore}/100</div>
-            <p className="text-sm text-gray-600">
-              {overallScore >= 80 ? "Excellent" : overallScore >= 60 ? "Good potential" : "Needs improvement"}
-            </p>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="font-semibold text-gray-900">Priority Issues</h3>
-              <AlertTriangle className="h-5 w-5 text-amber-500" />
-            </div>
-            <div className="text-2xl font-bold text-amber-600 mb-1">{priorityIssues}</div>
-            <p className="text-sm text-gray-600">High-impact fixes needed</p>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="font-semibold text-gray-900">Mobile Score</h3>
-              <BarChart className="h-5 w-5 text-blue-500" />
-            </div>
-            <div className="text-2xl font-bold text-green-600 mb-1">{mobileScore}/100</div>
-            <p className="text-sm text-gray-600">
-              {mobileScore >= 80 ? "Mobile ready" : "Needs mobile work"}
-            </p>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="font-semibold text-gray-900">Est. Impact</h3>
-              <BarChart className="h-5 w-5 text-green-500" />
-            </div>
-            <div className="text-2xl font-bold text-green-600 mb-1">{estimatedImpact}</div>
-            <p className="text-sm text-gray-600">Potential conversion lift</p>
-          </CardContent>
-        </Card>
-      </div>
+      {/* Executive Summary */}
+      <Card>
+        <CardContent className="p-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-3 flex items-center">
+            <BarChart className="mr-2 h-5 w-5 text-blue-600" />
+            Executive Summary
+          </h3>
+          <p className="text-gray-700 leading-relaxed">{results.executiveSummary}</p>
+        </CardContent>
+      </Card>
 
-      {/* Audit Sections */}
-      <div className="space-y-6">
-        {sections.map((section, index) => (
-          <Collapsible key={index} open={openSections[index]} onOpenChange={() => toggleSection(index)}>
-            <Card className="cro-section-card">
-              <CollapsibleTrigger asChild>
-                <div className="bg-gray-50 px-6 py-4 border-b border-gray-200 cursor-pointer hover:bg-gray-100 transition-colors">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                        <span className="text-white font-bold text-sm">{index + 1}</span>
-                      </div>
-                      <h3 className="text-lg font-semibold text-gray-900">{section.title}</h3>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      {getStatusBadge(section.status)}
-                      {openSections[index] ? (
-                        <ChevronDown className="h-4 w-4 text-gray-400" />
-                      ) : (
-                        <ChevronRight className="h-4 w-4 text-gray-400" />
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </CollapsibleTrigger>
-              
-              <CollapsibleContent>
-                <div className="p-6">
-                  <div className="grid md:grid-cols-2 gap-6">
-                    <div>
-                      <h4 className="font-semibold text-gray-900 mb-3">Key Findings</h4>
-                      <ul className="space-y-2 text-sm">
-                        {section.findings.map((finding, findingIndex) => (
-                          <li key={findingIndex} className="flex items-start space-x-2">
-                            {getStatusIcon(section.status)}
-                            <span>{finding}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div>
-                      <h4 className="font-semibold text-gray-900 mb-3">Recommendations</h4>
-                      <ul className="space-y-2 text-sm">
-                        {section.recommendations.map((rec, recIndex) => (
-                          <li key={recIndex} className="flex items-start space-x-2">
-                            <Lightbulb className="h-4 w-4 text-yellow-500 mt-0.5 flex-shrink-0" />
-                            <span>{rec}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                  {section.expectedImpact && (
-                    <div className="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
-                      <div className="flex items-center space-x-2 mb-2">
-                        <BarChart className="h-4 w-4 text-primary" />
-                        <span className="font-medium text-primary">Expected Impact</span>
-                      </div>
-                      <p className="text-sm text-gray-700">{section.expectedImpact}</p>
-                    </div>
-                  )}
-                </div>
-              </CollapsibleContent>
-            </Card>
-          </Collapsible>
-        ))}
-
-        {/* Top 5 Recommendations */}
-        <Card className="cro-gradient text-white overflow-hidden">
+      {/* Top Issues */}
+      {results.topIssues.length > 0 && (
+        <Card>
           <CardContent className="p-6">
-            <div className="flex items-center space-x-3 mb-6">
-              <div className="w-10 h-10 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
-                <Rocket className="text-white h-6 w-6" />
-              </div>
-              <h3 className="text-xl font-bold">Top 5 Immediate Recommendations</h3>
-            </div>
-            
+            <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+              <AlertTriangle className="mr-2 h-5 w-5 text-red-600" />
+              Top Priority Issues
+            </h3>
             <div className="space-y-4">
-              {topRecommendations.map((rec, index) => (
-                <div key={index} className="bg-white bg-opacity-10 rounded-lg p-4 backdrop-blur-sm">
-                  <div className="flex items-start space-x-4">
-                    <div className="w-8 h-8 bg-white bg-opacity-20 rounded-full flex items-center justify-center flex-shrink-0">
-                      <span className="font-bold text-sm">{index + 1}</span>
+              {results.topIssues.map((issue, index) => (
+                <div key={index} className={`p-4 rounded-lg border ${getImpactColor(issue.impact)}`}>
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <h4 className="font-semibold text-gray-900 mb-1">{issue.criterion}</h4>
+                      <p className="text-sm text-gray-700 mb-2">{issue.description}</p>
+                      <p className="text-sm font-medium">
+                        <span className="text-green-700">Recommendation:</span> {issue.recommendation}
+                      </p>
                     </div>
-                    <div>
-                      <h4 className="font-semibold mb-2">{rec.title}</h4>
-                      <p className="text-sm text-blue-100 mb-2">{rec.description}</p>
-                      <div className="flex items-center space-x-4 text-xs">
-                        <span className="bg-white bg-opacity-20 px-2 py-1 rounded">
-                          <Calendar className="inline mr-1 h-3 w-3" />{rec.timeEstimate}
-                        </span>
-                        <span className="bg-white bg-opacity-20 px-2 py-1 rounded">
-                          <BarChart className="inline mr-1 h-3 w-3" />{rec.impact} Impact
-                        </span>
-                      </div>
-                    </div>
+                    <Badge className={`ml-4 ${getImpactColor(issue.impact)} border-0`}>
+                      {issue.impact.toUpperCase()}
+                    </Badge>
                   </div>
                 </div>
               ))}
             </div>
           </CardContent>
         </Card>
+      )}
 
-        {/* Executive Summary */}
-        <Card className="bg-gray-900 text-white overflow-hidden">
-          <CardContent className="p-6">
-            <div className="flex items-center space-x-3 mb-4">
-              <div className="w-10 h-10 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
-                <ClipboardList className="text-white h-6 w-6" />
-              </div>
-              <h3 className="text-xl font-bold">Executive Summary</h3>
-            </div>
-            <div className="prose prose-invert">
-              <p className="text-gray-300 leading-relaxed">
-                {results.executiveSummary}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+      {/* Page Analysis Details */}
+      <div className="space-y-4">
+        <h3 className="text-xl font-semibold text-gray-900">Detailed Page Analysis</h3>
+        
+        {results.pages.map((page, pageIndex) => (
+          <Card key={pageIndex}>
+            <CardContent className="p-6">
+              <Collapsible 
+                open={openPages[page.pageType]} 
+                onOpenChange={() => togglePage(page.pageType)}
+              >
+                <CollapsibleTrigger className="flex items-center justify-between w-full text-left">
+                  <div className="flex items-center">
+                    {page.pageType === 'homepage' ? (
+                      <Globe className="mr-3 h-5 w-5 text-blue-600" />
+                    ) : (
+                      <Package className="mr-3 h-5 w-5 text-green-600" />
+                    )}
+                    <div>
+                      <h4 className="text-lg font-semibold text-gray-900 capitalize">
+                        {page.pageType} Page Analysis
+                      </h4>
+                      <p className="text-sm text-gray-600">Score: {page.pageScore}%</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-3">
+                    <Badge className={
+                      page.pageScore >= 80 ? 'bg-green-100 text-green-800' :
+                      page.pageScore >= 60 ? 'bg-amber-100 text-amber-800' :
+                      'bg-red-100 text-red-800'
+                    }>
+                      {page.pageScore}%
+                    </Badge>
+                    {openPages[page.pageType] ? (
+                      <ChevronDown className="h-4 w-4" />
+                    ) : (
+                      <ChevronRight className="h-4 w-4" />
+                    )}
+                  </div>
+                </CollapsibleTrigger>
+                
+                <CollapsibleContent className="mt-4 space-y-3">
+                  <div className="text-sm text-gray-600 mb-4">
+                    <p><strong>Page URL:</strong> {page.pageUrl}</p>
+                    <p><strong>Page Title:</strong> {page.pageTitle}</p>
+                  </div>
+                  
+                  <div className="space-y-3">
+                    {page.criteria.map((criterion, criterionIndex) => (
+                      <div key={criterionIndex} className="border border-gray-200 rounded-lg">
+                        <Collapsible
+                          open={openSections[`${page.pageType}-${criterion.id}`]}
+                          onOpenChange={() => toggleSection(page.pageType, criterion.id)}
+                        >
+                          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 text-left hover:bg-gray-50">
+                            <div className="flex items-center space-x-3">
+                              {getStatusIcon(criterion.status)}
+                              <div>
+                                <h5 className="font-medium text-gray-900">{criterion.name}</h5>
+                                <p className="text-sm text-gray-500">Weight: {criterion.weight}</p>
+                              </div>
+                            </div>
+                            <div className="flex items-center space-x-3">
+                              {getStatusBadge(criterion.status, criterion.score)}
+                              {openSections[`${page.pageType}-${criterion.id}`] ? (
+                                <ChevronDown className="h-4 w-4" />
+                              ) : (
+                                <ChevronRight className="h-4 w-4" />
+                              )}
+                            </div>
+                          </CollapsibleTrigger>
+                          
+                          <CollapsibleContent className="px-4 pb-4 border-t border-gray-100">
+                            <div className="pt-3 space-y-3">
+                              <p className="text-sm text-gray-700">{criterion.description}</p>
+                              
+                              {criterion.findings.length > 0 && (
+                                <div>
+                                  <h6 className="text-sm font-medium text-gray-900 mb-1">Findings:</h6>
+                                  <ul className="text-sm text-gray-700 space-y-1">
+                                    {criterion.findings.map((finding, findingIndex) => (
+                                      <li key={findingIndex} className="flex items-start">
+                                        <span className="text-gray-400 mr-2">•</span>
+                                        {finding}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                              
+                              {criterion.recommendations.length > 0 && (
+                                <div>
+                                  <h6 className="text-sm font-medium text-green-700 mb-1">Recommendations:</h6>
+                                  <ul className="text-sm text-green-700 space-y-1">
+                                    {criterion.recommendations.map((rec, recIndex) => (
+                                      <li key={recIndex} className="flex items-start">
+                                        <span className="text-green-400 mr-2">→</span>
+                                        {rec}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                              
+                              <div className="text-xs text-gray-500 mt-2">
+                                <strong>Detection Method:</strong> {criterion.detectMethod}
+                              </div>
+                            </div>
+                          </CollapsibleContent>
+                        </Collapsible>
+                      </div>
+                    ))}
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
-      {/* Action Panel */}
-      <Card className="mt-8">
-        <CardContent className="p-8 text-center">
-          <h3 className="text-xl font-semibold text-gray-900 mb-4">Ready to Implement These Changes?</h3>
-          <p className="text-gray-600 mb-6 max-w-2xl mx-auto">
-            Get personalized implementation guidance or schedule a consultation with our CRO experts to maximize your conversion potential.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button>
-              <Calendar className="mr-2 h-4 w-4" />
-              Schedule Consultation
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline">
-                  <Download className="mr-2 h-4 w-4" />
-                  Download Full Report
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                <DropdownMenuItem onClick={handleExportPDF}>
-                  <FileText className="mr-2 h-4 w-4" />
-                  PDF Report
-                </DropdownMenuItem>
-
-                <DropdownMenuItem onClick={handleExportDOCX}>
-                  <File className="mr-2 h-4 w-4" />
-                  Word Document
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Button 
-              onClick={onNewAudit}
-              className="bg-green-600 hover:bg-green-700 text-white"
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Run Another Audit
-            </Button>
+      {/* Scoring Summary */}
+      <Card>
+        <CardContent className="p-6">
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">Audit Summary</h3>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div>
+              <h4 className="font-medium text-gray-900 mb-2">Score Breakdown</h4>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span>Weighted Score:</span>
+                  <span className="font-medium">{results.totalWeightedScore} / {results.maxPossibleScore}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Overall Performance:</span>
+                  <span className="font-medium">{results.overallScore}%</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Pages Analyzed:</span>
+                  <span className="font-medium">{results.pages.length}</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <h4 className="font-medium text-gray-900 mb-2">Next Steps</h4>
+              <ul className="text-sm text-gray-700 space-y-1">
+                <li>• Focus on high-impact criteria first</li>
+                <li>• Address critical issues before partial ones</li>
+                <li>• Implement changes incrementally</li>
+                <li>• Re-audit after improvements</li>
+              </ul>
+            </div>
           </div>
         </CardContent>
       </Card>
