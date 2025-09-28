@@ -164,10 +164,10 @@ export async function generatePDPAuditDocx(auditResults: PDPAuditResults): Promi
                 // Header row
                 new TableRow({
                   children: [
-                    new TableCell({ children: [new Paragraph({ text: "Criterion", bold: true })] }),
-                    new TableCell({ children: [new Paragraph({ text: "Status", bold: true })] }),
-                    new TableCell({ children: [new Paragraph({ text: "Score", bold: true })] }),
-                    new TableCell({ children: [new Paragraph({ text: "Weight", bold: true })] })
+                    new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Criterion", bold: true })] })] }),
+                    new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Status", bold: true })] })] }),
+                    new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Score", bold: true })] })] }),
+                    new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Weight", bold: true })] })] })
                   ]
                 }),
                 
