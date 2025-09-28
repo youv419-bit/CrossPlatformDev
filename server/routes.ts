@@ -128,7 +128,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Generate simple PDP audit PDF report
-      const { generateSimplePDPReport } = await import('./services/simple-pdf-export.js');
+      const { generateSimplePDPReport } = await import('./services/simple-pdf-export');
       const pdfBuffer = await generateSimplePDPReport(audit.auditResults as any);
       
       res.setHeader('Content-Type', 'application/pdf');
@@ -152,8 +152,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Audit not found" });
       }
 
-      // Generate simple Word document (placeholder for now)
-      const docxBuffer = Buffer.from('PDP Audit Report - Word export coming soon');
+      // Generate real Word document
+      const { generatePDPAuditDocx } = await import('./services/docx-export');
+      const docxBuffer = await generatePDPAuditDocx(audit.auditResults as any);
       
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
       res.setHeader('Content-Disposition', `attachment; filename="CRO-Audit-${audit.websiteUrl.replace(/https?:\/\//, '').replace(/[^a-zA-Z0-9]/g, '-')}.docx"`);
