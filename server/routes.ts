@@ -87,12 +87,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const audit = await storage.createAudit({
         websiteUrl,
         businessContext: businessContext || null,
-        screenshotData: null,
         auditResults: auditResults,
-        overallScore: auditResults.overallScore || 0,
-        priorityIssues: auditResults.priorityIssues || 0,
-        mobileScore: auditResults.mobileScore || 0,
-        estimatedImpact: auditResults.estimatedImpact || ""
+        overallScore: auditResults.overallScore || 0
       });
 
       res.json({
