@@ -52,8 +52,8 @@ export class AIPDPAuditEngine {
           pageAnalyses.push(analysis);
         } catch (aiError) {
           console.log(`⚠️ AI analysis failed for ${page.url}, using technical fallback`);
-          // Use technical fallback for this page
-          const fallbackAnalysis = await this.technicalFallback.analyzePage(page);
+          // Use technical fallback - create a basic analysis
+          const fallbackAnalysis = this.createFallbackAnalysis(page);
           pageAnalyses.push(fallbackAnalysis);
         }
       }
@@ -83,7 +83,7 @@ export class AIPDPAuditEngine {
     } catch (error) {
       console.log(`❌ AI audit failed completely, falling back to technical analysis`);
       // Complete fallback to technical engine
-      return await this.technicalFallback.auditWebsite(websiteUrl, businessContext);
+      return await this.technicalFallback.generatePDPAudit(websiteUrl, businessContext);
     }
   }
 
@@ -125,8 +125,7 @@ export class AIPDPAuditEngine {
       const response = await fetch(url, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
-        },
-        timeout: 10000
+        }
       });
 
       if (!response.ok) {
@@ -283,6 +282,31 @@ IMPORTANT:
     return `PDP audit completed for ${pageCount} page${pageCount > 1 ? 's' : ''} with an overall score of ${overallScore}%. ${
       topFailures ? `Key areas for improvement include ${topFailures}.` : ''
     } Focus on high-impact criteria to improve conversion rates.`;
+  }
+
+  /**
+   * Create a fallback analysis when AI fails
+   */
+  private createFallbackAnalysis(page: DiscoveredPage): PageAnalysis {
+    const criteria: PDPCriteria[] = this.PDP_CRITERIA.map(criterion => ({
+      id: criterion.id,
+      name: criterion.name,
+      description: criterion.description,
+      weight: criterion.weight,
+      status: 'fail' as const,
+      score: 0,
+      findings: ['AI analysis unavailable - manual review needed'],
+      recommendations: [`Implement ${criterion.name.toLowerCase()} according to best practices`],
+      detectMethod: 'Fallback analysis - AI unavailable'
+    }));
+
+    return {
+      pageType: page.type,
+      pageUrl: page.url,
+      pageTitle: page.title,
+      criteria,
+      pageScore: 0
+    };
   }
 
   /**

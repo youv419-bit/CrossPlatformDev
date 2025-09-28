@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import multer from "multer";
 import { storage } from "./storage";
-import { pdpAuditEngine } from "./services/pdp-audit-engine";
+import { aiPDPAuditEngine } from "./services/ai-pdp-audit-engine";
 import { auditRequestSchema } from "@shared/schema";
 
 const upload = multer({ 
@@ -58,8 +58,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`Processing PDP audit request for: ${websiteUrl}`);
 
-      // Generate PDP audit with real page analysis
-      const auditResults = await pdpAuditEngine.generatePDPAudit(
+      // Generate AI-powered PDP audit with technical fallback
+      const auditResults = await aiPDPAuditEngine.auditWebsite(
         websiteUrl,
         businessContext
       );
