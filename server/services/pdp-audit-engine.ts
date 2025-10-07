@@ -184,7 +184,8 @@ export class PDPAuditEngine {
         case 'clear-product-title':
           const h1 = document.querySelector('h1');
           if (h1) {
-            const title = h1.text?.trim() || '';
+            // Get text content properly - node-html-parser uses textContent or innerText
+            const title = (h1.textContent || h1.innerText || h1.text || '').trim();
             const length = title.length;
             
             if (length >= 25 && length <= 70) {
@@ -307,8 +308,7 @@ export class PDPAuditEngine {
           break;
 
         case 'media-gallery':
-          const images = document.querySelectorAll('img');
-          const productImages = document.querySelectorAll('.product-image, .gallery img, [data-product-image]');
+          const productImages = document.querySelectorAll('.product-image, .gallery img, [data-product-image], .product__media img, [data-media] img, .product-gallery img');
           
           if (productImages.length >= 4) {
             status = 'pass';
@@ -320,24 +320,44 @@ export class PDPAuditEngine {
             findings.push(`${productImages.length} product images found (recommend 4+)`);
             recommendations.push('Add more product images (at least 4 high-quality images)');
           } else {
-            findings.push(`Only ${images.length} images found`);
+            // Don't report total page images, report actual product gallery count
+            findings.push(`Only ${productImages.length} product gallery images found`);
             recommendations.push('Add a gallery with at least 4 high-quality product images');
           }
           break;
 
         case 'social-proof':
-          const ratingSelectors = ['.rating', '.stars', '[data-rating]', '.review-rating'];
-          const reviewCountSelectors = ['.review-count', '.reviews-count', '[data-review-count]'];
+          const ratingSelectors = ['.rating', '.stars', '[data-rating]', '.review-rating', '[class*="star"]', '[class*="rating"]'];
+          const reviewCountSelectors = ['.review-count', '.reviews-count', '[data-review-count]', '[class*="review"]'];
           
           let ratingFound = false;
           let reviewCountFound = false;
           
+          // Check for rating elements
           for (const selector of ratingSelectors) {
-            if (document.querySelector(selector)) ratingFound = true;
+            if (document.querySelector(selector)) {
+              ratingFound = true;
+              break;
+            }
           }
           
+          // Check for review count elements
           for (const selector of reviewCountSelectors) {
-            if (document.querySelector(selector)) reviewCountFound = true;
+            if (document.querySelector(selector)) {
+              reviewCountFound = true;
+              break;
+            }
+          }
+          
+          // Also check page text for rating patterns (e.g., "4.5 stars", "5 Sterne", "★★★★★")
+          const pageText = document.textContent || document.innerText || '';
+          if (!ratingFound && (/\d+[.,]\d*\s*(stars?|stern[e]?|★)/i.test(pageText) || /★{3,5}/.test(pageText))) {
+            ratingFound = true;
+          }
+          
+          // Check for review count patterns (e.g., "1,234 reviews", "148.734 Bewertungen")
+          if (!reviewCountFound && /[\d.,]+\s*(reviews?|bewertungen?|ratings?)/i.test(pageText)) {
+            reviewCountFound = true;
           }
           
           if (ratingFound && reviewCountFound) {
