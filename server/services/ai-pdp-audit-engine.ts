@@ -241,11 +241,33 @@ IMPORTANT:
   private convertAIResponseToPDPCriteria(aiResponse: any): PDPCriteria[] {
     const criteria: PDPCriteria[] = [];
 
+    // Helper function to clean and validate text array
+    const cleanTextArray = (arr: any[]): string[] => {
+      return arr
+        .filter(item => item && typeof item === 'string' && item.trim().length > 5)
+        .map(item => item.trim())
+        .filter(item => !item.match(/^[•\-\*\s]+$/)); // Remove items that are just bullets/dashes
+    };
+
     for (const criterion of this.PDP_CRITERIA) {
       // Find matching criterion in AI response
       const aiCriterion = aiResponse.criteriaAnalysis?.find((c: any) => c.id === criterion.id);
       
       if (aiCriterion) {
+        // Clean and validate findings
+        const rawFindings = Array.isArray(aiCriterion.findings) ? aiCriterion.findings : [];
+        const cleanedFindings = cleanTextArray(rawFindings);
+        const findings = cleanedFindings.length > 0 
+          ? cleanedFindings 
+          : [`${criterion.name}: Analysis complete - check score for details.`];
+        
+        // Clean and validate recommendations
+        const rawRecs = Array.isArray(aiCriterion.recommendations) ? aiCriterion.recommendations : [];
+        const cleanedRecs = cleanTextArray(rawRecs);
+        const recommendations = cleanedRecs.length > 0 
+          ? cleanedRecs 
+          : [`Optimize ${criterion.name.toLowerCase()} according to e-commerce best practices.`];
+
         criteria.push({
           id: criterion.id,
           name: criterion.name,
@@ -253,8 +275,8 @@ IMPORTANT:
           weight: criterion.weight,
           status: aiCriterion.status || 'fail',
           score: Math.max(0, Math.min(100, aiCriterion.score || 0)),
-          findings: Array.isArray(aiCriterion.findings) ? aiCriterion.findings : ['No specific findings available'],
-          recommendations: Array.isArray(aiCriterion.recommendations) ? aiCriterion.recommendations : ['No recommendations available'],
+          findings,
+          recommendations,
           detectMethod: `AI analysis of ${criterion.name.toLowerCase()}`
         });
       } else {
@@ -266,8 +288,8 @@ IMPORTANT:
           weight: criterion.weight,
           status: 'fail',
           score: 0,
-          findings: ['Could not analyze this criterion'],
-          recommendations: [`Implement ${criterion.name.toLowerCase()} according to best practices`],
+          findings: [`${criterion.name} was not analyzed in this audit.`],
+          recommendations: [`Implement ${criterion.name.toLowerCase()} according to e-commerce best practices.`],
           detectMethod: `AI analysis of ${criterion.name.toLowerCase()}`
         });
       }

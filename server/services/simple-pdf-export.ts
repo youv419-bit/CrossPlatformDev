@@ -56,15 +56,16 @@ export async function generateSimplePDPReport(auditResults: PDPAuditResults): Pr
     // Executive Summary
     addText('Executive Summary', 50, 14, boldFont, rgb(0.2, 0.4, 0.8));
     yPosition -= 5;
-    const summaryLines = auditResults.executiveSummary.match(/.{1,85}/g) || [];
+    const cleanSummary = auditResults.executiveSummary?.trim() || 'Audit completed successfully.';
+    const summaryLines = cleanSummary.match(/.{1,85}/g) || [];
     summaryLines.forEach(line => {
       checkNewPage();
-      addText(line, 50, 10, font);
+      addText(line.trim(), 50, 10, font);
     });
     yPosition -= 15;
     
     // Top Issues
-    if (auditResults.topIssues.length > 0) {
+    if (auditResults.topIssues && auditResults.topIssues.length > 0) {
       addText('Top Priority Issues', 50, 14, boldFont, rgb(0.8, 0.2, 0.2));
       yPosition -= 5;
       
@@ -73,18 +74,24 @@ export async function generateSimplePDPReport(auditResults: PDPAuditResults): Pr
         const impactColor = issue.impact === 'high' ? rgb(0.8, 0.2, 0.2) : 
                            issue.impact === 'medium' ? rgb(0.8, 0.6, 0.2) : rgb(0.5, 0.5, 0.5);
         
-        addText(`${index + 1}. ${issue.criterion} (${issue.impact.toUpperCase()} impact)`, 50, 11, boldFont, impactColor);
+        const criterion = issue.criterion?.trim() || 'Unknown Criterion';
+        addText(`${index + 1}. ${criterion} (${issue.impact.toUpperCase()} IMPACT)`, 50, 11, boldFont, impactColor);
+        yPosition -= 3;
         
-        const descLines = issue.description.match(/.{1,75}/g) || [];
+        const cleanDesc = issue.description?.trim() || 'No description available.';
+        const descLines = cleanDesc.match(/.{1,75}/g) || [];
         descLines.forEach(line => {
           checkNewPage();
-          addText(`   ${line}`, 70, 9, font);
+          addText(`   ${line.trim()}`, 70, 9, font);
         });
+        yPosition -= 3;
         
-        const recLines = issue.recommendation.match(/.{1,75}/g) || [];
+        const cleanRec = issue.recommendation?.trim() || 'Review best practices.';
+        addText('   Recommendation:', 70, 9, boldFont, rgb(0.2, 0.6, 0.2));
+        const recLines = cleanRec.match(/.{1,75}/g) || [];
         recLines.forEach(line => {
           checkNewPage();
-          addText(`   > ${line}`, 70, 9, font, rgb(0.2, 0.6, 0.2));
+          addText(`   ✓ ${line.trim()}`, 70, 9, font, rgb(0.2, 0.5, 0.2));
         });
         yPosition -= 8;
       });
@@ -114,32 +121,41 @@ export async function generateSimplePDPReport(auditResults: PDPAuditResults): Pr
         const statusColor = criterion.status === 'pass' ? rgb(0.2, 0.6, 0.2) :
                            criterion.status === 'partial' ? rgb(0.8, 0.6, 0.2) : rgb(0.8, 0.2, 0.2);
         
-        const statusText = criterion.status === 'pass' ? '+ PASS' :
-                          criterion.status === 'partial' ? '! PARTIAL' : 'X FAIL';
+        const statusText = criterion.status === 'pass' ? '✓ PASS' :
+                          criterion.status === 'partial' ? '⚠ PARTIAL' : '✗ FAIL';
         
         addText(`${criterion.name} (Weight: ${criterion.weight}) - ${statusText}`, 50, 10, boldFont, statusColor);
         addText(`Score: ${criterion.score}%`, 70, 9, font);
+        yPosition -= 5;
         
-        // Findings
-        if (criterion.findings.length > 0) {
-          criterion.findings.forEach(finding => {
-            const findingLines = finding.match(/.{1,70}/g) || [];
-            findingLines.forEach(line => {
+        // Findings - filter out empty/invalid entries
+        const validFindings = criterion.findings.filter(f => f && f.trim().length > 3);
+        if (validFindings.length > 0) {
+          addText('Findings:', 70, 9, boldFont);
+          validFindings.forEach(finding => {
+            const cleanFinding = finding.trim();
+            const findingLines = cleanFinding.match(/.{1,70}/g) || [];
+            findingLines.forEach((line, idx) => {
               checkNewPage();
-              addText(`  • ${line}`, 70, 8, font);
+              addText(idx === 0 ? `  • ${line}` : `    ${line}`, 70, 8, font);
             });
           });
+          yPosition -= 3;
         }
         
-        // Recommendations
-        if (criterion.recommendations.length > 0) {
-          criterion.recommendations.forEach(rec => {
-            const recLines = rec.match(/.{1,70}/g) || [];
-            recLines.forEach(line => {
+        // Recommendations - filter out empty/invalid entries
+        const validRecs = criterion.recommendations.filter(r => r && r.trim().length > 3);
+        if (validRecs.length > 0) {
+          addText('Recommendations:', 70, 9, boldFont, rgb(0.2, 0.6, 0.2));
+          validRecs.forEach(rec => {
+            const cleanRec = rec.trim();
+            const recLines = cleanRec.match(/.{1,70}/g) || [];
+            recLines.forEach((line, idx) => {
               checkNewPage();
-              addText(`  > ${line}`, 70, 8, font, rgb(0.2, 0.6, 0.2));
+              addText(idx === 0 ? `  ✓ ${line}` : `    ${line}`, 70, 8, font, rgb(0.2, 0.5, 0.2));
             });
           });
+          yPosition -= 3;
         }
         
         yPosition -= 10;
