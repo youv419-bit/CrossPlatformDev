@@ -68,8 +68,8 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
     <div>
       {/* Hero Section */}
       <div className="text-center mb-8">
-        <h2 className="text-3xl font-bold text-gray-900 mb-4">Product Detail Page (PDP) Audit</h2>
-        <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+        <h2 className="text-3xl font-bold text-gradient mb-4">Product Detail Page (PDP) Audit</h2>
+        <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
           Get comprehensive analysis of your website's homepage and product pages against 20 essential PDP criteria to improve conversion rates.
         </p>
       </div>
@@ -86,7 +86,7 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
                 name="websiteUrl"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="flex items-center text-sm font-semibold text-gray-900">
+                    <FormLabel className="flex items-center text-sm font-semibold text-foreground">
                       <Globe className="mr-2 h-4 w-4 text-primary" />
                       Website URL
                     </FormLabel>
@@ -112,7 +112,7 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
                 name="businessContext"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="flex items-center text-sm font-semibold text-gray-900">
+                    <FormLabel className="flex items-center text-sm font-semibold text-foreground">
                       <Building className="mr-2 h-4 w-4 text-primary" />
                       Business Context (Optional)
                     </FormLabel>
@@ -133,14 +133,14 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
               />
 
               {/* Audit Coverage Info */}
-              <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
-                <h4 className="text-sm font-semibold text-blue-900 mb-2 flex items-center">
-                  <BarChart className="mr-2 h-4 w-4" />
+              <div className="bg-primary/10 p-4 rounded-lg border border-primary/30">
+                <h4 className="text-sm font-semibold text-foreground mb-2 flex items-center">
+                  <BarChart className="mr-2 h-4 w-4 text-primary" />
                   What We'll Analyze
                 </h4>
-                <div className="text-sm text-blue-800 space-y-1">
-                  <p>• <strong>Homepage Analysis:</strong> Overall structure and conversion elements</p>
-                  <p>• <strong>Product Page Analysis:</strong> 20 essential PDP criteria including:</p>
+                <div className="text-sm text-muted-foreground space-y-1">
+                  <p>• <strong className="text-foreground">Homepage Analysis:</strong> Overall structure and conversion elements</p>
+                  <p>• <strong className="text-foreground">Product Page Analysis:</strong> 20 essential PDP criteria including:</p>
                   <div className="ml-4 mt-2 grid grid-cols-2 gap-1 text-xs">
                     <span>✓ Product titles & pricing</span>
                     <span>✓ Call-to-action placement</span>
@@ -158,12 +158,12 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full text-lg py-3 bg-primary hover:bg-primary/90 disabled:opacity-50"
+                className="w-full text-lg py-3 cro-gradient text-primary-foreground hover:opacity-90 disabled:opacity-50 glow-effect"
                 data-testid="button-generate-audit"
               >
                 {isSubmitting ? (
                   <div className="flex items-center">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2"></div>
                     Analyzing Website...
                   </div>
                 ) : (
@@ -180,22 +180,22 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
 
       {/* Features Section */}
       <div className="text-center">
-        <h3 className="text-xl font-semibold text-gray-900 mb-4">Technical Analysis Features</h3>
+        <h3 className="text-xl font-semibold text-foreground mb-4">Technical Analysis Features</h3>
         <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-          <div className="p-4">
+          <div className="p-4 bg-card rounded-lg border border-border">
             <BarChart className="h-8 w-8 text-primary mx-auto mb-2" />
-            <h4 className="font-semibold text-gray-900">20-Point PDP Analysis</h4>
-            <p className="text-sm text-gray-600">Comprehensive evaluation against industry best practices</p>
+            <h4 className="font-semibold text-foreground">20-Point PDP Analysis</h4>
+            <p className="text-sm text-muted-foreground">Comprehensive evaluation against industry best practices</p>
           </div>
-          <div className="p-4">
+          <div className="p-4 bg-card rounded-lg border border-border">
             <Globe className="h-8 w-8 text-primary mx-auto mb-2" />
-            <h4 className="font-semibold text-gray-900">Auto Page Discovery</h4>
-            <p className="text-sm text-gray-600">Automatically finds and analyzes your key pages</p>
+            <h4 className="font-semibold text-foreground">Auto Page Discovery</h4>
+            <p className="text-sm text-muted-foreground">Automatically finds and analyzes your key pages</p>
           </div>
-          <div className="p-4">
+          <div className="p-4 bg-card rounded-lg border border-border">
             <Building className="h-8 w-8 text-primary mx-auto mb-2" />
-            <h4 className="font-semibold text-gray-900">Actionable Insights</h4>
-            <p className="text-sm text-gray-600">Get specific recommendations to improve conversions</p>
+            <h4 className="font-semibold text-foreground">Actionable Insights</h4>
+            <p className="text-sm text-muted-foreground">Get specific recommendations to improve conversions</p>
           </div>
         </div>
       </div>

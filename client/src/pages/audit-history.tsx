@@ -39,30 +39,30 @@ export default function AuditHistory() {
   };
 
   const getScoreColor = (score: number | null) => {
-    if (!score) return 'text-gray-500';
-    if (score >= 80) return 'text-green-600';
-    if (score >= 60) return 'text-yellow-600';
-    return 'text-red-600';
+    if (!score) return 'text-muted-foreground';
+    if (score >= 80) return 'text-green-400';
+    if (score >= 60) return 'text-yellow-400';
+    return 'text-red-400';
   };
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50">
-        <header className="bg-white border-b border-gray-200">
+      <div className="min-h-screen bg-background">
+        <header className="bg-card/50 backdrop-blur-lg border-b border-border">
           <div className="max-w-7xl mx-auto px-6 py-4">
             <div className="flex items-center space-x-3">
               <Link href="/">
-                <Button variant="ghost" className="text-gray-600 hover:text-gray-900">
+                <Button variant="ghost" className="text-muted-foreground hover:text-foreground">
                   <ArrowLeft className="mr-2 h-4 w-4" />
                   Back to Home
                 </Button>
               </Link>
-              <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-                <ChartLine className="text-white text-lg" />
+              <div className="w-10 h-10 cro-gradient rounded-lg flex items-center justify-center glow-effect">
+                <ChartLine className="text-primary-foreground text-lg" />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-gray-900">Audit History</h1>
-                <p className="text-sm text-gray-600">Your CRO audit reports</p>
+                <h1 className="text-xl font-bold text-foreground">Audit History</h1>
+                <p className="text-sm text-muted-foreground">Your CRO audit reports</p>
               </div>
             </div>
           </div>
@@ -71,10 +71,10 @@ export default function AuditHistory() {
         <main className="max-w-7xl mx-auto px-6 py-8">
           <div className="flex items-center justify-center py-16">
             <div className="text-center">
-              <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center mx-auto mb-4 animate-pulse">
-                <BarChart className="text-white h-8 w-8" />
+              <div className="w-16 h-16 cro-gradient rounded-full flex items-center justify-center mx-auto mb-4 animate-pulse glow-effect">
+                <BarChart className="text-primary-foreground h-8 w-8" />
               </div>
-              <p className="text-gray-600">Loading your audit history...</p>
+              <p className="text-muted-foreground">Loading your audit history...</p>
             </div>
           </div>
         </main>
@@ -83,22 +83,22 @@ export default function AuditHistory() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b border-gray-200">
+    <div className="min-h-screen bg-background">
+      <header className="bg-card/50 backdrop-blur-lg border-b border-border">
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center space-x-3">
             <Link href="/">
-              <Button variant="ghost" className="text-gray-600 hover:text-gray-900">
+              <Button variant="ghost" className="text-muted-foreground hover:text-foreground">
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back to Home
               </Button>
             </Link>
-            <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-              <ChartLine className="text-white text-lg" />
+            <div className="w-10 h-10 cro-gradient rounded-lg flex items-center justify-center glow-effect">
+              <ChartLine className="text-primary-foreground text-lg" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-gray-900">Audit History</h1>
-              <p className="text-sm text-gray-600">Your CRO audit reports</p>
+              <h1 className="text-xl font-bold text-foreground">Audit History</h1>
+              <p className="text-sm text-muted-foreground">Your CRO audit reports</p>
             </div>
           </div>
         </div>
@@ -107,13 +107,13 @@ export default function AuditHistory() {
       <main className="max-w-7xl mx-auto px-6 py-8">
         {!audits || audits.length === 0 ? (
           <div className="text-center py-16">
-            <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-6">
-              <BarChart className="text-gray-400 h-8 w-8" />
+            <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mx-auto mb-6">
+              <BarChart className="text-muted-foreground h-8 w-8" />
             </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-3">No Audits Yet</h3>
-            <p className="text-gray-600 mb-6">You haven't run any CRO audits yet. Start by analyzing your first website!</p>
+            <h3 className="text-xl font-semibold text-foreground mb-3">No Audits Yet</h3>
+            <p className="text-muted-foreground mb-6">You haven't run any CRO audits yet. Start by analyzing your first website!</p>
             <Link href="/">
-              <Button className="bg-primary hover:bg-blue-700">
+              <Button className="cro-gradient text-primary-foreground hover:opacity-90 glow-effect">
                 <ChartLine className="mr-2 h-4 w-4" />
                 Run Your First Audit
               </Button>
@@ -122,8 +122,8 @@ export default function AuditHistory() {
         ) : (
           <div>
             <div className="mb-8">
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Your CRO Audits</h2>
-              <p className="text-gray-600">View and download your previous conversion optimization reports</p>
+              <h2 className="text-2xl font-bold text-foreground mb-2">Your CRO Audits</h2>
+              <p className="text-muted-foreground">View and download your previous conversion optimization reports</p>
             </div>
 
             <div className="grid gap-6">
