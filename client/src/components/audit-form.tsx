@@ -66,17 +66,9 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
 
   return (
     <div>
-      {/* Hero Section */}
-      <div className="text-center mb-8">
-        <h2 className="text-3xl font-bold text-gradient mb-4">Product Detail Page (PDP) Audit</h2>
-        <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-          Get comprehensive analysis of your website's homepage and product pages against 20 essential PDP criteria to improve conversion rates.
-        </p>
-      </div>
-
       {/* Form Card */}
-      <Card className="max-w-3xl mx-auto mb-12">
-        <CardContent className="p-8">
+      <Card className="max-w-4xl mx-auto mb-16 border-primary/30 shadow-2xl glow-effect">
+        <CardContent className="p-10">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               
@@ -158,18 +150,18 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full text-lg py-3 cro-gradient text-primary-foreground hover:opacity-90 disabled:opacity-50 glow-effect"
+                className="w-full text-lg py-6 cro-gradient text-white hover:opacity-90 disabled:opacity-50 glow-effect shadow-xl font-semibold rounded-xl"
                 data-testid="button-generate-audit"
               >
                 {isSubmitting ? (
-                  <div className="flex items-center">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2"></div>
+                  <div className="flex items-center justify-center">
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-current mr-3"></div>
                     Analyzing Website...
                   </div>
                 ) : (
-                  <div className="flex items-center">
-                    <Search className="mr-2 h-5 w-5" />
-                    Generate PDP Audit
+                  <div className="flex items-center justify-center">
+                    <Search className="mr-3 h-5 w-5" />
+                    Generate Free PDP Audit
                   </div>
                 )}
               </Button>
@@ -178,24 +170,33 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
         </CardContent>
       </Card>
 
-      {/* Features Section */}
-      <div className="text-center">
-        <h3 className="text-xl font-semibold text-foreground mb-4">Technical Analysis Features</h3>
-        <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-          <div className="p-4 bg-card rounded-lg border border-border">
-            <BarChart className="h-8 w-8 text-primary mx-auto mb-2" />
-            <h4 className="font-semibold text-foreground">20-Point PDP Analysis</h4>
-            <p className="text-sm text-muted-foreground">Comprehensive evaluation against industry best practices</p>
+      {/* Features Grid */}
+      <div className="max-w-6xl mx-auto">
+        <div className="text-center mb-12">
+          <h3 className="text-3xl font-bold text-foreground mb-3">Powered by Advanced Analysis</h3>
+          <p className="text-muted-foreground">Everything you need to optimize your conversion rate</p>
+        </div>
+        <div className="grid md:grid-cols-3 gap-8">
+          <div className="group p-8 bg-card rounded-2xl border border-primary/30 hover:border-primary/60 transition-all hover:shadow-2xl hover:shadow-primary/20">
+            <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-primary/20 transition-all">
+              <BarChart className="h-8 w-8 text-primary" />
+            </div>
+            <h4 className="font-bold text-foreground text-xl mb-3">20-Point PDP Analysis</h4>
+            <p className="text-muted-foreground leading-relaxed">Comprehensive evaluation against industry best practices and conversion optimization standards</p>
           </div>
-          <div className="p-4 bg-card rounded-lg border border-border">
-            <Globe className="h-8 w-8 text-primary mx-auto mb-2" />
-            <h4 className="font-semibold text-foreground">Auto Page Discovery</h4>
-            <p className="text-sm text-muted-foreground">Automatically finds and analyzes your key pages</p>
+          <div className="group p-8 bg-card rounded-2xl border border-primary/30 hover:border-primary/60 transition-all hover:shadow-2xl hover:shadow-primary/20">
+            <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-primary/20 transition-all">
+              <Globe className="h-8 w-8 text-primary" />
+            </div>
+            <h4 className="font-bold text-foreground text-xl mb-3">Smart Page Discovery</h4>
+            <p className="text-muted-foreground leading-relaxed">AI automatically finds and analyzes your most important pages for maximum impact</p>
           </div>
-          <div className="p-4 bg-card rounded-lg border border-border">
-            <Building className="h-8 w-8 text-primary mx-auto mb-2" />
-            <h4 className="font-semibold text-foreground">Actionable Insights</h4>
-            <p className="text-sm text-muted-foreground">Get specific recommendations to improve conversions</p>
+          <div className="group p-8 bg-card rounded-2xl border border-primary/30 hover:border-primary/60 transition-all hover:shadow-2xl hover:shadow-primary/20">
+            <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mb-6 group-hover:bg-primary/20 transition-all">
+              <Building className="h-8 w-8 text-primary" />
+            </div>
+            <h4 className="font-bold text-foreground text-xl mb-3">Actionable Insights</h4>
+            <p className="text-muted-foreground leading-relaxed">Get specific, implementable recommendations to boost your revenue today</p>
           </div>
         </div>
       </div>

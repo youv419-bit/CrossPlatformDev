@@ -3,33 +3,33 @@
 @tailwind utilities;
 
 :root {
-  --background: hsl(229, 60%, 8%);
-  --foreground: hsl(0, 0%, 100%);
-  --muted: hsl(229, 40%, 15%);
-  --muted-foreground: hsl(0, 0%, 70%);
-  --popover: hsl(229, 50%, 12%);
-  --popover-foreground: hsl(0, 0%, 100%);
-  --card: hsl(229, 50%, 12%);
-  --card-foreground: hsl(0, 0%, 100%);
-  --border: hsl(229, 40%, 20%);
-  --input: hsl(229, 40%, 18%);
-  --primary: hsl(175, 80%, 50%);
-  --primary-foreground: hsl(229, 60%, 8%);
-  --secondary: hsl(229, 40%, 20%);
-  --secondary-foreground: hsl(0, 0%, 100%);
-  --accent: hsl(175, 80%, 50%);
-  --accent-foreground: hsl(229, 60%, 8%);
+  --background: #000000;
+  --foreground: #ffffff;
+  --muted: #1a1a1a;
+  --muted-foreground: #a0a0a0;
+  --popover: #0a0a0a;
+  --popover-foreground: #ffffff;
+  --card: #0a0a0a;
+  --card-foreground: #ffffff;
+  --border: #1d46c3;
+  --input: #1a1a1a;
+  --primary: #1d46c3;
+  --primary-foreground: #ffffff;
+  --secondary: #1a1a1a;
+  --secondary-foreground: #ffffff;
+  --accent: #1d46c3;
+  --accent-foreground: #ffffff;
   --destructive: hsl(0, 84%, 60%);
-  --destructive-foreground: hsl(0, 0%, 100%);
-  --ring: hsl(175, 80%, 50%);
+  --destructive-foreground: #ffffff;
+  --ring: #1d46c3;
   --radius: 1rem;
   
   /* Custom CRO Audit colors */
-  --cro-primary: hsl(175, 80%, 50%);
-  --cro-secondary: hsl(229, 40%, 20%);
-  --cro-accent: hsl(175, 80%, 50%);
-  --cro-surface: hsl(229, 50%, 12%);
-  --cro-background: hsl(229, 60%, 8%);
+  --cro-primary: #1d46c3;
+  --cro-secondary: #1a1a1a;
+  --cro-accent: #1d46c3;
+  --cro-surface: #0a0a0a;
+  --cro-background: #000000;
   --cro-success: hsl(142, 76%, 50%);
   --cro-warning: hsl(38, 92%, 50%);
   --cro-danger: hsl(0, 84%, 60%);
@@ -70,11 +70,11 @@
 
 @layer components {
   .cro-gradient {
-    background: linear-gradient(135deg, hsl(175, 80%, 50%), hsl(195, 80%, 50%));
+    background: linear-gradient(135deg, #1d46c3, #2d5fd9);
   }
   
   .cro-gradient-dark {
-    background: linear-gradient(135deg, hsl(229, 60%, 8%), hsl(229, 50%, 15%));
+    background: linear-gradient(135deg, #000000, #1a1a1a);
   }
   
   .cro-section-card {
@@ -94,13 +94,18 @@
   }
   
   .glow-effect {
-    box-shadow: 0 0 40px rgba(45, 212, 191, 0.3);
+    box-shadow: 0 0 30px rgba(29, 70, 195, 0.5);
   }
   
   .text-gradient {
-    background: linear-gradient(135deg, hsl(175, 80%, 60%), hsl(195, 80%, 60%));
+    background: linear-gradient(135deg, #1d46c3, #2d5fd9);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
+  }
+  
+  .hero-pattern {
+    background-image: radial-gradient(circle at 20% 50%, rgba(29, 70, 195, 0.15) 0%, transparent 50%),
+                      radial-gradient(circle at 80% 80%, rgba(29, 70, 195, 0.15) 0%, transparent 50%);
   }
 }
