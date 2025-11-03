@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { ChartLine, History, User } from "lucide-react";
+import { ChartLine, History, User, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
 import AuditForm from "@/components/audit-form";
 import AuditResults from "@/components/audit-results";
 import LoadingState from "@/components/loading-state";
 import type { PDPAuditResults as AuditResultsType } from "@shared/schema";
 
 export default function Home() {
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const [currentView, setCurrentView] = useState<'form' | 'loading' | 'results'>('form');
   const [auditResults, setAuditResults] = useState<AuditResultsType | null>(null);
   const [auditedUrl, setAuditedUrl] = useState<string>("");
@@ -44,16 +46,44 @@ export default function Home() {
               </div>
             </div>
             <div className="flex items-center space-x-3">
-              <Link href="/history">
-                <Button variant="ghost" className="text-muted-foreground hover:text-foreground hover:bg-primary/10">
-                  <History className="mr-2 h-4 w-4" />
-                  History
-                </Button>
-              </Link>
-              <Button className="cro-gradient text-white hover:opacity-90 glow-effect shadow-lg">
-                <User className="mr-2 h-4 w-4" />
-                Account
-              </Button>
+              {!authLoading && !isAuthenticated ? (
+                <>
+                  <Link href="/pricing">
+                    <Button variant="ghost" className="text-muted-foreground hover:text-foreground hover:bg-primary/10">
+                      <CreditCard className="mr-2 h-4 w-4" />
+                      Pricing
+                    </Button>
+                  </Link>
+                  <Button 
+                    className="cro-gradient text-white hover:opacity-90 glow-effect shadow-lg"
+                    onClick={() => window.location.href = '/api/login'}
+                  >
+                    Sign In
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Link href="/history">
+                    <Button variant="ghost" className="text-muted-foreground hover:text-foreground hover:bg-primary/10">
+                      <History className="mr-2 h-4 w-4" />
+                      History
+                    </Button>
+                  </Link>
+                  <Link href="/pricing">
+                    <Button variant="ghost" className="text-muted-foreground hover:text-foreground hover:bg-primary/10">
+                      <CreditCard className="mr-2 h-4 w-4" />
+                      Upgrade
+                    </Button>
+                  </Link>
+                  <Button 
+                    className="cro-gradient text-white hover:opacity-90 glow-effect shadow-lg"
+                    onClick={() => window.location.href = '/api/logout'}
+                  >
+                    <User className="mr-2 h-4 w-4" />
+                    {user?.email || 'Account'}
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         </div>

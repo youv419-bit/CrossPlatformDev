@@ -3,7 +3,8 @@ import { createServer, type Server } from "http";
 import multer from "multer";
 import { storage } from "./storage";
 import { aiPDPAuditEngine } from "./services/ai-pdp-audit-engine";
-import { auditRequestSchema } from "@shared/schema";
+import { auditRequestSchema, PLAN_LIMITS } from "@shared/schema";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 
 const upload = multer({ 
   storage: multer.memoryStorage(),
@@ -11,6 +12,35 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  
+  await setupAuth(app);
+  
+  app.get('/api/auth/user', async (req: any, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.json({ user: null });
+      }
+
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.json({ user: null });
+      }
+      
+      const subscription = await storage.getSubscriptionByUserId(userId);
+      const currentMonth = new Date().toISOString().slice(0, 7);
+      const usage = await storage.getUsageForMonth(userId, currentMonth);
+      
+      res.json({
+        user: user,
+        subscription: subscription || { plan: 'FREE', status: 'active' },
+        usage: usage || { auditsUsed: 0, month: currentMonth },
+      });
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
   
   // AI Provider Status Route
   app.get('/api/ai/status', async (req, res) => {
@@ -52,30 +82,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Generate PDP Audit  
-  app.post("/api/audits", async (req, res) => {
+  app.post("/api/audits", isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
       const { websiteUrl, businessContext } = auditRequestSchema.parse(req.body);
+      
+      let subscription = await storage.getSubscriptionByUserId(userId);
+      
+      if (!subscription) {
+        try {
+          subscription = await storage.createSubscription({
+            userId,
+            plan: "FREE",
+            status: "active",
+          });
+        } catch (error) {
+          console.error("Failed to create subscription:", error);
+        }
+      }
+      
+      const plan = (subscription?.plan as keyof typeof PLAN_LIMITS) || 'FREE';
+      const limits = PLAN_LIMITS[plan];
+      const currentMonth = new Date().toISOString().slice(0, 7);
+      const usage = await storage.getUsageForMonth(userId, currentMonth);
+      
+      if (limits.auditsPerMonth !== -1) {
+        const usedAudits = usage?.auditsUsed || 0;
+        if (usedAudits >= limits.auditsPerMonth) {
+          return res.status(403).json({ 
+            message: `You've reached your ${plan} plan limit of ${limits.auditsPerMonth} audits per month. Please upgrade to continue.`,
+            limit: limits.auditsPerMonth,
+            used: usedAudits,
+          });
+        }
+      }
       
       console.log(`Processing PDP audit request for: ${websiteUrl}`);
 
-      // Generate AI-powered PDP audit with technical fallback
       const auditResults = await aiPDPAuditEngine.auditWebsite(
         websiteUrl,
         businessContext
       );
 
-
-      // Store audit results in memory storage
       const audit = await storage.createAudit({
+        userId,
         websiteUrl,
         businessContext: businessContext || null,
         auditResults: auditResults,
         overallScore: auditResults.overallScore || 0
       });
+      
+      await storage.incrementUsage(userId, currentMonth);
 
       res.json({
         ...auditResults,
-        id: audit.id, // Use the storage ID for client reference
+        id: audit.id,
         websiteUrl,
         createdAt: audit.createdAt
       });
@@ -106,10 +167,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get recent audits
-  app.get("/api/audits", async (req, res) => {
+  app.get("/api/audits", isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
       const limit = parseInt(req.query.limit as string) || 10;
-      const audits = await storage.getUserAudits(limit);
+      const audits = await storage.getUserAudits(userId, limit);
       res.json(audits);
     } catch (error) {
       console.error("Error fetching audits:", error);
