@@ -25,10 +25,13 @@ export interface IStorage {
   upsertUser(user: Partial<User>): Promise<User>;
   getUserByEmail(email: string): Promise<User | undefined>;
   updateUser(id: string, data: Partial<User>): Promise<User | undefined>;
+  updateUserStripeCustomerId(userId: string, stripeCustomerId: string): Promise<User | undefined>;
   
   createSubscription(subscription: InsertSubscription): Promise<Subscription>;
   getSubscriptionByUserId(userId: string): Promise<Subscription | undefined>;
+  getSubscriptionByStripeId(stripeSubscriptionId: string): Promise<Subscription | undefined>;
   updateSubscription(id: number, data: Partial<InsertSubscription>): Promise<Subscription | undefined>;
+  updateSubscriptionByStripeId(stripeSubscriptionId: string, data: Partial<InsertSubscription>): Promise<Subscription | undefined>;
   
   getUsageForMonth(userId: string, month: string): Promise<UsageTracking | undefined>;
   incrementUsage(userId: string, month: string): Promise<UsageTracking>;
@@ -95,6 +98,15 @@ export class DbStorage implements IStorage {
     return user;
   }
 
+  async updateUserStripeCustomerId(userId: string, stripeCustomerId: string): Promise<User | undefined> {
+    const [user] = await this.db
+      .update(users)
+      .set({ stripeCustomerId, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
+
   async createSubscription(insertSubscription: InsertSubscription): Promise<Subscription> {
     const [subscription] = await this.db
       .insert(subscriptions)
@@ -113,11 +125,29 @@ export class DbStorage implements IStorage {
     return subscription;
   }
 
+  async getSubscriptionByStripeId(stripeSubscriptionId: string): Promise<Subscription | undefined> {
+    const [subscription] = await this.db
+      .select()
+      .from(subscriptions)
+      .where(eq(subscriptions.stripeSubscriptionId, stripeSubscriptionId))
+      .limit(1);
+    return subscription;
+  }
+
   async updateSubscription(id: number, data: Partial<InsertSubscription>): Promise<Subscription | undefined> {
     const [subscription] = await this.db
       .update(subscriptions)
       .set({ ...data, updatedAt: new Date() })
       .where(eq(subscriptions.id, id))
+      .returning();
+    return subscription;
+  }
+
+  async updateSubscriptionByStripeId(stripeSubscriptionId: string, data: Partial<InsertSubscription>): Promise<Subscription | undefined> {
+    const [subscription] = await this.db
+      .update(subscriptions)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(subscriptions.stripeSubscriptionId, stripeSubscriptionId))
       .returning();
     return subscription;
   }
