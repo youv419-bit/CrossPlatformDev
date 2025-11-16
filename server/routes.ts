@@ -24,17 +24,40 @@ const upload = multer({
   limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
 });
 
+// Helper to get numeric userId from session with fallback for legacy sessions
+async function getUserId(req: any): Promise<number | null> {
+  if (!req.isAuthenticated()) {
+    return null;
+  }
+  
+  // New sessions have userId stored directly
+  if (req.user.userId) {
+    return req.user.userId;
+  }
+  
+  // Fallback for legacy sessions: lookup by replId
+  if (req.user.claims?.sub) {
+    const user = await storage.getUserByReplId(req.user.claims.sub);
+    if (user) {
+      req.user.userId = user.id; // Update session for next request
+      return user.id;
+    }
+  }
+  
+  return null;
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   
   await setupAuth(app);
   
   app.get('/api/auth/user', async (req: any, res) => {
     try {
-      if (!req.isAuthenticated()) {
+      const userId = await getUserId(req);
+      if (!userId) {
         return res.json({ user: null });
       }
 
-      const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
       if (!user) {
         return res.json({ user: null });
@@ -97,7 +120,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Stripe: Create checkout session for subscription
   app.post('/api/create-checkout-session', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = await getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ message: 'User not authenticated' });
+      }
       const { plan } = req.body;
 
       if (!['PRO', 'AGENCY'].includes(plan)) {
@@ -243,7 +269,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Stripe: Cancel subscription
   app.post('/api/cancel-subscription', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = await getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ message: 'User not authenticated' });
+      }
       const subscription = await storage.getSubscriptionByUserId(userId);
 
       if (!subscription || !subscription.stripeSubscriptionId) {
@@ -271,7 +300,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Generate PDP Audit  
   app.post("/api/audits", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = await getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ message: 'User not authenticated' });
+      }
       const { websiteUrl, businessContext } = auditRequestSchema.parse(req.body);
       
       let subscription = await storage.getSubscriptionByUserId(userId);
@@ -356,7 +388,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get recent audits
   app.get("/api/audits", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = await getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ message: 'User not authenticated' });
+      }
       const limit = parseInt(req.query.limit as string) || 10;
       const audits = await storage.getUserAudits(userId, limit);
       res.json(audits);

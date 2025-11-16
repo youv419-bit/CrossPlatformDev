@@ -61,25 +61,23 @@ async function upsertUser(claims: any) {
     name,
   };
   
-  try {
-    const user = await storage.upsertUser(userData);
-    
-    const subscription = await storage.getSubscriptionByUserId(user.id);
-    if (!subscription) {
-      try {
-        await storage.createSubscription({
-          userId: user.id,
-          plan: "FREE",
-          status: "active",
-        });
-      } catch (error) {
-        console.error("Failed to create subscription during auth, will retry on first audit:", error);
-      }
+  const user = await storage.upsertUser(userData);
+  
+  // Create FREE subscription for new users
+  const subscription = await storage.getSubscriptionByUserId(user.id);
+  if (!subscription) {
+    try {
+      await storage.createSubscription({
+        userId: user.id,
+        plan: "FREE",
+        status: "active",
+      });
+    } catch (error) {
+      console.error("Failed to create subscription during auth, will retry on first audit:", error);
     }
-  } catch (error) {
-    console.error("Error upserting user during authentication:", error);
-    console.warn("Continuing with authentication despite database error - user data will be created on first API call");
   }
+  
+  return user;
 }
 
 export async function setupAuth(app: Express) {
@@ -94,9 +92,18 @@ export async function setupAuth(app: Express) {
     tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
     verified: passport.AuthenticateCallback
   ) => {
-    const user = {};
+    const user: any = {};
     updateUserSession(user, tokens);
-    await upsertUser(tokens.claims());
+    
+    // Upsert user and store the numeric ID in session
+    try {
+      const dbUser = await upsertUser(tokens.claims());
+      user.userId = dbUser.id; // Store numeric ID for efficient lookups
+      user.email = dbUser.email;
+    } catch (error) {
+      console.error("Failed to upsert user during auth:", error);
+    }
+    
     verified(null, user);
   };
 
