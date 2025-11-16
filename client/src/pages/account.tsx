@@ -56,9 +56,13 @@ export default function Account() {
 
   const currentPlan = subscription?.plan || 'FREE';
   const planLimits = PLAN_LIMITS[currentPlan as keyof typeof PLAN_LIMITS];
-  const usedAudits = usage?.auditsUsed || 0;
-  const maxAudits = planLimits?.auditsPerMonth === -1 ? 'Unlimited' : planLimits?.auditsPerMonth || 0;
-  const remainingAudits = typeof maxAudits === 'number' ? maxAudits - usedAudits : 'Unlimited';
+  const usedAudits = Math.max(0, usage?.auditsUsed || 0);
+  const maxAudits = planLimits?.auditsPerMonth === -1 
+    ? 'Unlimited' 
+    : typeof planLimits?.auditsPerMonth === 'number' 
+      ? planLimits.auditsPerMonth 
+      : 1;
+  const remainingAudits = typeof maxAudits === 'number' ? Math.max(0, maxAudits - usedAudits) : 'Unlimited';
   
   const isActive = subscription?.status === 'active' && !subscription?.cancelAtPeriodEnd;
   const isCanceling = subscription?.cancelAtPeriodEnd;
@@ -83,7 +87,7 @@ export default function Account() {
             </Link>
             <div className="flex items-center gap-2 sm:gap-3">
               <Link href="/" className="hidden sm:block">
-                <Button variant="ghost" className="text-muted-foreground hover:text-foreground hover:bg-primary/10">
+                <Button variant="ghost" className="text-muted-foreground hover:text-foreground hover:bg-primary/10" data-testid="button-back-home">
                   Back to Home
                 </Button>
               </Link>
@@ -92,6 +96,7 @@ export default function Account() {
                 size="sm"
                 className="text-muted-foreground hover:text-foreground"
                 onClick={() => window.location.href = '/api/logout'}
+                data-testid="button-sign-out"
               >
                 Sign Out
               </Button>
@@ -190,8 +195,10 @@ export default function Account() {
                     </Badge>
                   </CardTitle>
                   <CardDescription>
-                    {typeof maxAudits === 'number' 
-                      ? `You've used ${usedAudits} of ${maxAudits} audits. Resets on the 1st of next month.`
+                    {typeof maxAudits === 'number' && maxAudits > 0
+                      ? `You've used ${usedAudits} of ${maxAudits} ${maxAudits === 1 ? 'audit' : 'audits'}. Resets on the 1st of next month.`
+                      : typeof maxAudits === 'number' && maxAudits === 0
+                      ? `You've used ${usedAudits} ${usedAudits === 1 ? 'audit' : 'audits'} this month.`
                       : `You have unlimited audits. No monthly limits!`
                     }
                   </CardDescription>
@@ -203,18 +210,18 @@ export default function Account() {
                         <div className="flex justify-between text-sm">
                           <span className="text-muted-foreground font-medium">Progress</span>
                           <span className="font-bold text-foreground">
-                            {Math.round((usedAudits / maxAudits) * 100)}%
+                            {maxAudits > 0 ? Math.round((usedAudits / maxAudits) * 100) : 0}%
                           </span>
                         </div>
                         <div className="w-full bg-primary/10 rounded-full h-3">
                           <div
                             className="bg-gradient-to-r from-primary to-primary/60 h-3 rounded-full transition-all duration-500"
-                            style={{ width: `${Math.min((usedAudits / maxAudits) * 100, 100)}%` }}
+                            style={{ width: maxAudits > 0 ? `${Math.min((usedAudits / maxAudits) * 100, 100)}%` : '0%' }}
                           />
                         </div>
                       </div>
                       
-                      {usedAudits >= maxAudits && currentPlan !== 'AGENCY' && (
+                      {typeof maxAudits === 'number' && maxAudits > 0 && usedAudits >= maxAudits && currentPlan !== 'AGENCY' && (
                         <div className="bg-orange-500/10 border border-orange-500/20 rounded-lg p-4">
                           <div className="flex items-start gap-3">
                             <AlertCircle className="h-5 w-5 text-orange-500 mt-0.5" />
@@ -224,7 +231,7 @@ export default function Account() {
                                 You've used all your audits this month. Upgrade to continue analyzing.
                               </p>
                               <Link href="/pricing">
-                                <Button size="sm" className="mt-3 cro-gradient text-white">
+                                <Button size="sm" className="mt-3 cro-gradient text-white" data-testid="button-upgrade-now-limit-reached">
                                   Upgrade Now <ArrowRight className="ml-2 h-4 w-4" />
                                 </Button>
                               </Link>
@@ -233,7 +240,7 @@ export default function Account() {
                         </div>
                       )}
                       
-                      {usedAudits < maxAudits && usedAudits >= maxAudits * 0.8 && currentPlan !== 'AGENCY' && (
+                      {typeof maxAudits === 'number' && maxAudits > 0 && usedAudits < maxAudits && usedAudits >= maxAudits * 0.8 && currentPlan !== 'AGENCY' && (
                         <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
                           <div className="flex items-start gap-3">
                             <Zap className="h-5 w-5 text-blue-500 mt-0.5" />
@@ -366,7 +373,7 @@ export default function Account() {
                   <div className="space-y-3 pt-2">
                     <div>
                       <p className="text-xs text-muted-foreground font-medium uppercase mb-1">Member Since</p>
-                      <p className="text-sm text-foreground">{new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</p>
+                      <p className="text-sm text-foreground">{subscription?.createdAt ? new Date(subscription.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'Recently joined'}</p>
                     </div>
                     <div>
                       <p className="text-xs text-muted-foreground font-medium uppercase mb-1">Account Status</p>
@@ -404,7 +411,7 @@ export default function Account() {
                       rel="noopener noreferrer"
                       className="block"
                     >
-                      <Button variant="outline" className="w-full justify-start border-primary/30 hover:bg-primary/10">
+                      <Button variant="outline" className="w-full justify-start border-primary/30 hover:bg-primary/10" data-testid="button-billing-portal">
                         <Calendar className="mr-2 h-4 w-4" />
                         Billing Portal
                       </Button>
@@ -425,7 +432,7 @@ export default function Account() {
                           Upgrade to PRO for 5x more audits and priority support.
                         </p>
                         <Link href="/pricing">
-                          <Button className="w-full cro-gradient text-white">
+                          <Button className="w-full cro-gradient text-white" data-testid="button-upgrade-to-pro">
                             Upgrade to PRO
                           </Button>
                         </Link>
@@ -438,7 +445,7 @@ export default function Account() {
                           Upgrade to AGENCY for unlimited audits and dedicated support.
                         </p>
                         <Link href="/pricing">
-                          <Button className="w-full cro-gradient text-white">
+                          <Button className="w-full cro-gradient text-white" data-testid="button-upgrade-to-agency">
                             Upgrade to AGENCY
                           </Button>
                         </Link>

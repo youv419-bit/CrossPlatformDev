@@ -75,8 +75,8 @@ async function upsertUser(claims: any) {
       }
     }
   } catch (error) {
-    console.error("Error upserting user:", error);
-    throw error;
+    console.error("Error upserting user during authentication:", error);
+    console.warn("Continuing with authentication despite database error - user data will be created on first API call");
   }
 }
 
