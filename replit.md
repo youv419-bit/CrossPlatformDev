@@ -179,3 +179,53 @@ CRO Audit Pro is a full-stack web application that performs AI-powered Conversio
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+
+## Stripe Integration Setup (November 2025)
+
+### Overview
+The application now includes a complete subscription system with three pricing tiers:
+- **FREE**: 1 analysis/month, £0
+- **PRO**: 5 analyses/month, £29/month  
+- **AGENCY**: Unlimited analyses, £149/month
+
+### Required Environment Variables
+The following Stripe secrets are already configured in Replit Secrets:
+- `STRIPE_SECRET_KEY`: Your Stripe secret key (starts with `sk_test_` or `sk_live_`)
+- `VITE_STRIPE_PUBLIC_KEY`: Your Stripe publishable key (starts with `pk_test_` or `pk_live_`)
+
+### Additional Setup Required
+You need to create two Stripe Price IDs and add them to Replit Secrets:
+
+1. **Create Products in Stripe Dashboard**:
+   - Go to https://dashboard.stripe.com/products
+   - Create two recurring subscription products:
+     - **PRO Plan**: £29/month recurring
+     - **AGENCY Plan**: £149/month recurring
+   - Copy the Price ID (starts with `price_`) for each
+
+2. **Add Price IDs to Secrets**:
+   - `STRIPE_PRO_PRICE_ID`: Price ID for the £29/month PRO plan
+   - `STRIPE_AGENCY_PRICE_ID`: Price ID for the £149/month AGENCY plan
+
+3. **Configure Webhook Endpoint**:
+   - Go to https://dashboard.stripe.com/webhooks
+   - Add endpoint: `https://your-replit-app.replit.app/api/stripe-webhook`
+   - Select events to listen for:
+     - `checkout.session.completed`
+     - `customer.subscription.updated`
+     - `customer.subscription.deleted`
+   - Copy the Webhook Signing Secret
+   - Add to Replit Secrets as `STRIPE_WEBHOOK_SECRET`
+
+### Features Implemented
+- ✅ Stripe checkout session creation with server-side price validation
+- ✅ Webhook handlers for subscription lifecycle events
+- ✅ User account/dashboard page with subscription management
+- ✅ Subscription cancellation (keeps access until period end)
+- ✅ Usage tracking and plan limit enforcement
+- ✅ Proper raw body parsing for webhook signature verification
+- ✅ Security: Server-side price mapping prevents client-side price tampering
+
+### Testing
+Use Stripe test mode credentials (pk_test_... and sk_test_...) for development.
+Test card numbers: https://stripe.com/docs/testing#cards
