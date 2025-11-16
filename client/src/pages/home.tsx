@@ -75,13 +75,14 @@ export default function Home() {
                       Upgrade
                     </Button>
                   </Link>
-                  <Button 
-                    className="cro-gradient text-white hover:opacity-90 glow-effect shadow-lg"
-                    onClick={() => window.location.href = '/api/logout'}
-                  >
-                    <User className="mr-2 h-4 w-4" />
-                    {user?.email || 'Account'}
-                  </Button>
+                  <Link href="/account">
+                    <Button 
+                      className="cro-gradient text-white hover:opacity-90 glow-effect shadow-lg"
+                    >
+                      <User className="mr-2 h-4 w-4" />
+                      Account
+                    </Button>
+                  </Link>
                 </>
               )}
             </div>

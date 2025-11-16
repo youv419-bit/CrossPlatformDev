@@ -14,6 +14,11 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2025-10-29.clover",
 });
 
+const STRIPE_PRICE_MAP: Record<string, string> = {
+  PRO: process.env.STRIPE_PRO_PRICE_ID || '',
+  AGENCY: process.env.STRIPE_AGENCY_PRICE_ID || '',
+};
+
 const upload = multer({ 
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
@@ -93,10 +98,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/create-checkout-session', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { plan, priceId } = req.body;
+      const { plan } = req.body;
 
       if (!['PRO', 'AGENCY'].includes(plan)) {
         return res.status(400).json({ message: 'Invalid plan' });
+      }
+
+      const priceId = STRIPE_PRICE_MAP[plan];
+      if (!priceId) {
+        return res.status(500).json({ message: `Stripe price not configured for ${plan} plan. Please contact support.` });
       }
 
       const user = await storage.getUser(userId);
@@ -173,8 +183,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 status: 'active',
                 stripeSubscriptionId: stripeSubscription.id,
                 stripePriceId: stripeSubscription.items.data[0]?.price.id,
-                currentPeriodStart: new Date(stripeSubscription.current_period_start * 1000),
-                currentPeriodEnd: new Date(stripeSubscription.current_period_end * 1000),
+                currentPeriodStart: new Date((stripeSubscription as any).current_period_start * 1000),
+                currentPeriodEnd: new Date((stripeSubscription as any).current_period_end * 1000),
                 cancelAtPeriodEnd: false,
               });
             } else {
@@ -184,8 +194,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 status: 'active',
                 stripeSubscriptionId: stripeSubscription.id,
                 stripePriceId: stripeSubscription.items.data[0]?.price.id,
-                currentPeriodStart: new Date(stripeSubscription.current_period_start * 1000),
-                currentPeriodEnd: new Date(stripeSubscription.current_period_end * 1000),
+                currentPeriodStart: new Date((stripeSubscription as any).current_period_start * 1000),
+                currentPeriodEnd: new Date((stripeSubscription as any).current_period_end * 1000),
                 cancelAtPeriodEnd: false,
               });
             }
@@ -200,9 +210,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (dbSubscription) {
             await storage.updateSubscriptionByStripeId(subscription.id, {
               status: subscription.status === 'active' ? 'active' : subscription.status === 'canceled' ? 'canceled' : 'past_due',
-              currentPeriodStart: new Date(subscription.current_period_start * 1000),
-              currentPeriodEnd: new Date(subscription.current_period_end * 1000),
-              cancelAtPeriodEnd: subscription.cancel_at_period_end || false,
+              currentPeriodStart: new Date((subscription as any).current_period_start * 1000),
+              currentPeriodEnd: new Date((subscription as any).current_period_end * 1000),
+              cancelAtPeriodEnd: (subscription as any).cancel_at_period_end || false,
             });
           }
           break;
@@ -250,7 +260,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json({ 
         message: 'Subscription will be canceled at period end',
-        cancelAt: new Date(updated.current_period_end * 1000),
+        cancelAt: new Date((updated as any).current_period_end * 1000),
       });
     } catch (error: any) {
       console.error('Cancel subscription error:', error);

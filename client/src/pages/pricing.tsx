@@ -1,11 +1,42 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Check, X } from "lucide-react";
+import { Check, X, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Link } from "wouter";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
 
 export default function Pricing() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, subscription } = useAuth();
+  const { toast } = useToast();
+  const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
+
+  const handleCheckout = async (plan: string) => {
+    if (!isAuthenticated) {
+      window.location.href = '/api/login';
+      return;
+    }
+
+    setCheckoutLoading(plan);
+    try {
+      const response = await apiRequest('POST', '/api/create-checkout-session', { plan });
+      const data = await response.json();
+      
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        throw new Error('No checkout URL returned');
+      }
+    } catch (error: any) {
+      toast({
+        title: "Checkout Error",
+        description: error.message || "Failed to start checkout. Please try again.",
+        variant: "destructive",
+      });
+      setCheckoutLoading(null);
+    }
+  };
 
   const plans = [
     {
@@ -169,18 +200,29 @@ export default function Pricing() {
                     }`}
                     variant={plan.buttonVariant}
                     data-testid={`button-select-${plan.id.toLowerCase()}`}
+                    disabled={checkoutLoading !== null || (subscription?.plan === plan.id && plan.id !== "FREE")}
                     onClick={() => {
                       if (!isAuthenticated) {
                         window.location.href = '/api/login';
                       } else if (plan.id === "FREE") {
                         window.location.href = '/';
-                      } else {
-                        // TODO: Implement Stripe checkout
-                        alert(`${plan.name} plan checkout coming soon!`);
+                      } else if (plan.id === "PRO") {
+                        handleCheckout('PRO');
+                      } else if (plan.id === "AGENCY") {
+                        handleCheckout('AGENCY');
                       }
                     }}
                   >
-                    {plan.buttonText}
+                    {checkoutLoading === plan.id ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Loading...
+                      </>
+                    ) : subscription?.plan === plan.id && plan.id !== "FREE" ? (
+                      "Current Plan"
+                    ) : (
+                      plan.buttonText
+                    )}
                   </Button>
                 </CardContent>
               </Card>
