@@ -51,22 +51,24 @@ function updateUserSession(
 }
 
 async function upsertUser(claims: any) {
+  const firstName = claims["first_name"] || "";
+  const lastName = claims["last_name"] || "";
+  const name = [firstName, lastName].filter(Boolean).join(" ").trim() || claims["email"];
+  
   const userData = {
-    id: claims["sub"],
+    replId: claims["sub"],
     email: claims["email"],
-    firstName: claims["first_name"],
-    lastName: claims["last_name"],
-    profileImageUrl: claims["profile_image_url"],
+    name,
   };
   
   try {
-    await storage.upsertUser(userData);
+    const user = await storage.upsertUser(userData);
     
-    const subscription = await storage.getSubscriptionByUserId(claims["sub"]);
+    const subscription = await storage.getSubscriptionByUserId(user.id);
     if (!subscription) {
       try {
         await storage.createSubscription({
-          userId: claims["sub"],
+          userId: user.id,
           plan: "FREE",
           status: "active",
         });

@@ -16,12 +16,11 @@ export const sessions = pgTable(
 
 // Users table (compatible with Replit Auth)
 export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  email: varchar("email").unique(),
-  firstName: varchar("first_name"),
-  lastName: varchar("last_name"),
-  profileImageUrl: varchar("profile_image_url"),
-  stripeCustomerId: varchar("stripe_customer_id"),
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  replId: text("repl_id").unique(),
+  email: text("email").unique(),
+  name: text("name"),
+  stripeCustomerId: text("stripe_customer_id"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -29,7 +28,7 @@ export const users = pgTable("users", {
 // Subscriptions table
 export const subscriptions = pgTable("subscriptions", {
   id: serial("id").primaryKey(),
-  userId: varchar("user_id").notNull().references(() => users.id),
+  userId: integer("user_id").notNull().references(() => users.id),
   plan: varchar("plan").notNull().default("FREE"), // FREE, PRO, AGENCY
   status: varchar("status").notNull().default("active"), // active, canceled, past_due
   stripeSubscriptionId: varchar("stripe_subscription_id"),
@@ -44,7 +43,7 @@ export const subscriptions = pgTable("subscriptions", {
 // Usage tracking table
 export const usageTracking = pgTable("usage_tracking", {
   id: serial("id").primaryKey(),
-  userId: varchar("user_id").notNull().references(() => users.id),
+  userId: integer("user_id").notNull().references(() => users.id),
   month: varchar("month").notNull(), // Format: YYYY-MM
   auditsUsed: integer("audits_used").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -54,7 +53,7 @@ export const usageTracking = pgTable("usage_tracking", {
 // Audits table
 export const audits = pgTable("audits", {
   id: serial("id").primaryKey(),
-  userId: varchar("user_id").references(() => users.id),
+  userId: integer("user_id").references(() => users.id),
   websiteUrl: text("website_url").notNull(),
   businessContext: text("business_context"),
   auditResults: jsonb("audit_results"),

@@ -1,6 +1,7 @@
 import { eq, and, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/neon-serverless";
-import { Pool } from "@neondatabase/serverless";
+import { Pool, neonConfig } from "@neondatabase/serverless";
+import ws from "ws";
 import { 
   audits, 
   users, 
@@ -19,28 +20,34 @@ import {
 export interface IStorage {
   createAudit(audit: InsertAudit): Promise<Audit>;
   getAudit(id: number): Promise<Audit | undefined>;
-  getUserAudits(userId: string, limit?: number): Promise<Audit[]>;
+  getUserAudits(userId: number, limit?: number): Promise<Audit[]>;
   
-  getUser(id: string): Promise<User | undefined>;
+  getUser(id: number): Promise<User | undefined>;
+  getUserByReplId(replId: string): Promise<User | undefined>;
   upsertUser(user: Partial<User>): Promise<User>;
   getUserByEmail(email: string): Promise<User | undefined>;
-  updateUser(id: string, data: Partial<User>): Promise<User | undefined>;
-  updateUserStripeCustomerId(userId: string, stripeCustomerId: string): Promise<User | undefined>;
+  updateUser(id: number, data: Partial<User>): Promise<User | undefined>;
+  updateUserStripeCustomerId(userId: number, stripeCustomerId: string): Promise<User | undefined>;
   
   createSubscription(subscription: InsertSubscription): Promise<Subscription>;
-  getSubscriptionByUserId(userId: string): Promise<Subscription | undefined>;
+  getSubscriptionByUserId(userId: number): Promise<Subscription | undefined>;
   getSubscriptionByStripeId(stripeSubscriptionId: string): Promise<Subscription | undefined>;
   updateSubscription(id: number, data: Partial<InsertSubscription>): Promise<Subscription | undefined>;
   updateSubscriptionByStripeId(stripeSubscriptionId: string, data: Partial<InsertSubscription>): Promise<Subscription | undefined>;
   
-  getUsageForMonth(userId: string, month: string): Promise<UsageTracking | undefined>;
-  incrementUsage(userId: string, month: string): Promise<UsageTracking>;
+  getUsageForMonth(userId: number, month: string): Promise<UsageTracking | undefined>;
+  incrementUsage(userId: number, month: string): Promise<UsageTracking>;
 }
 
 export class DbStorage implements IStorage {
   private db;
 
   constructor(connectionString: string) {
+    neonConfig.webSocketConstructor = ws;
+    neonConfig.useSecureWebSocket = true;
+    neonConfig.pipelineConnect = false;
+    neonConfig.fetchConnectionCache = true;
+    
     const pool = new Pool({ connectionString });
     this.db = drizzle(pool);
   }
@@ -55,7 +62,7 @@ export class DbStorage implements IStorage {
     return audit;
   }
 
-  async getUserAudits(userId: string, limit: number = 10): Promise<Audit[]> {
+  async getUserAudits(userId: number, limit: number = 10): Promise<Audit[]> {
     return this.db
       .select()
       .from(audits)
@@ -64,17 +71,27 @@ export class DbStorage implements IStorage {
       .limit(limit);
   }
 
-  async getUser(id: string): Promise<User | undefined> {
+  async getUser(id: number): Promise<User | undefined> {
     const [user] = await this.db.select().from(users).where(eq(users.id, id));
     return user;
   }
 
+  async getUserByReplId(replId: string): Promise<User | undefined> {
+    const [user] = await this.db.select().from(users).where(eq(users.replId, replId));
+    return user;
+  }
+
   async upsertUser(userData: Partial<User>): Promise<User> {
+    if (!userData.replId && !userData.email) {
+      throw new Error("Either replId or email is required for user upsert");
+    }
+    
+    const target = userData.replId ? users.replId : users.email;
     const [user] = await this.db
       .insert(users)
       .values(userData as any)
       .onConflictDoUpdate({
-        target: users.id,
+        target,
         set: {
           ...userData,
           updatedAt: new Date(),
@@ -89,7 +106,7 @@ export class DbStorage implements IStorage {
     return user;
   }
 
-  async updateUser(id: string, data: Partial<User>): Promise<User | undefined> {
+  async updateUser(id: number, data: Partial<User>): Promise<User | undefined> {
     const [user] = await this.db
       .update(users)
       .set({ ...data, updatedAt: new Date() })
@@ -98,7 +115,7 @@ export class DbStorage implements IStorage {
     return user;
   }
 
-  async updateUserStripeCustomerId(userId: string, stripeCustomerId: string): Promise<User | undefined> {
+  async updateUserStripeCustomerId(userId: number, stripeCustomerId: string): Promise<User | undefined> {
     const [user] = await this.db
       .update(users)
       .set({ stripeCustomerId, updatedAt: new Date() })
@@ -115,7 +132,7 @@ export class DbStorage implements IStorage {
     return subscription;
   }
 
-  async getSubscriptionByUserId(userId: string): Promise<Subscription | undefined> {
+  async getSubscriptionByUserId(userId: number): Promise<Subscription | undefined> {
     const [subscription] = await this.db
       .select()
       .from(subscriptions)
@@ -152,7 +169,7 @@ export class DbStorage implements IStorage {
     return subscription;
   }
 
-  async getUsageForMonth(userId: string, month: string): Promise<UsageTracking | undefined> {
+  async getUsageForMonth(userId: number, month: string): Promise<UsageTracking | undefined> {
     const [usage] = await this.db
       .select()
       .from(usageTracking)
@@ -160,7 +177,7 @@ export class DbStorage implements IStorage {
     return usage;
   }
 
-  async incrementUsage(userId: string, month: string): Promise<UsageTracking> {
+  async incrementUsage(userId: number, month: string): Promise<UsageTracking> {
     const existing = await this.getUsageForMonth(userId, month);
     
     if (existing) {
