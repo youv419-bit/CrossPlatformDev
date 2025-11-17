@@ -91,7 +91,7 @@ export async function generateSimplePDPReport(auditResults: PDPAuditResults): Pr
         const recLines = cleanRec.match(/.{1,75}/g) || [];
         recLines.forEach(line => {
           checkNewPage();
-          addText(`   ✓ ${line.trim()}`, 70, 9, font, rgb(0.2, 0.5, 0.2));
+          addText(`   [+] ${line.trim()}`, 70, 9, font, rgb(0.2, 0.5, 0.2));
         });
         yPosition -= 8;
       });
@@ -121,8 +121,8 @@ export async function generateSimplePDPReport(auditResults: PDPAuditResults): Pr
         const statusColor = criterion.status === 'pass' ? rgb(0.2, 0.6, 0.2) :
                            criterion.status === 'partial' ? rgb(0.8, 0.6, 0.2) : rgb(0.8, 0.2, 0.2);
         
-        const statusText = criterion.status === 'pass' ? '✓ PASS' :
-                          criterion.status === 'partial' ? '⚠ PARTIAL' : '✗ FAIL';
+        const statusText = criterion.status === 'pass' ? '[PASS]' :
+                          criterion.status === 'partial' ? '[PARTIAL]' : '[FAIL]';
         
         addText(`${criterion.name} (Weight: ${criterion.weight}) - ${statusText}`, 50, 10, boldFont, statusColor);
         addText(`Score: ${criterion.score}%`, 70, 9, font);
@@ -137,7 +137,7 @@ export async function generateSimplePDPReport(auditResults: PDPAuditResults): Pr
             const findingLines = cleanFinding.match(/.{1,70}/g) || [];
             findingLines.forEach((line, idx) => {
               checkNewPage();
-              addText(idx === 0 ? `  • ${line}` : `    ${line}`, 70, 8, font);
+              addText(idx === 0 ? `  - ${line}` : `    ${line}`, 70, 8, font);
             });
           });
           yPosition -= 3;
@@ -152,7 +152,7 @@ export async function generateSimplePDPReport(auditResults: PDPAuditResults): Pr
             const recLines = cleanRec.match(/.{1,70}/g) || [];
             recLines.forEach((line, idx) => {
               checkNewPage();
-              addText(idx === 0 ? `  ✓ ${line}` : `    ${line}`, 70, 8, font, rgb(0.2, 0.5, 0.2));
+              addText(idx === 0 ? `  [+] ${line}` : `    ${line}`, 70, 8, font, rgb(0.2, 0.5, 0.2));
             });
           });
           yPosition -= 3;

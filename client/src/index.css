@@ -3,36 +3,36 @@
 @tailwind utilities;
 
 :root {
-  --background: #000000;
-  --foreground: #ffffff;
-  --muted: #1a1a1a;
-  --muted-foreground: #a0a0a0;
-  --popover: #0a0a0a;
-  --popover-foreground: #ffffff;
-  --card: #0a0a0a;
-  --card-foreground: #ffffff;
-  --border: #1d46c3;
-  --input: #1a1a1a;
-  --primary: #1d46c3;
+  --background: #0a0a0a;
+  --foreground: #f5f5f5;
+  --muted: #1e1e1e;
+  --muted-foreground: #d0d0d0;
+  --popover: #121212;
+  --popover-foreground: #f5f5f5;
+  --card: #141414;
+  --card-foreground: #f5f5f5;
+  --border: #2d5fd9;
+  --input: #1e1e1e;
+  --primary: #2d5fd9;
   --primary-foreground: #ffffff;
-  --secondary: #1a1a1a;
-  --secondary-foreground: #ffffff;
-  --accent: #1d46c3;
+  --secondary: #1e1e1e;
+  --secondary-foreground: #f5f5f5;
+  --accent: #2d5fd9;
   --accent-foreground: #ffffff;
   --destructive: hsl(0, 84%, 60%);
   --destructive-foreground: #ffffff;
-  --ring: #1d46c3;
+  --ring: #2d5fd9;
   --radius: 1rem;
   
   /* Custom CRO Audit colors */
-  --cro-primary: #1d46c3;
-  --cro-secondary: #1a1a1a;
-  --cro-accent: #1d46c3;
-  --cro-surface: #0a0a0a;
-  --cro-background: #000000;
-  --cro-success: hsl(142, 76%, 50%);
-  --cro-warning: hsl(38, 92%, 50%);
-  --cro-danger: hsl(0, 84%, 60%);
+  --cro-primary: #2d5fd9;
+  --cro-secondary: #1e1e1e;
+  --cro-accent: #2d5fd9;
+  --cro-surface: #141414;
+  --cro-background: #0a0a0a;
+  --cro-success: hsl(142, 76%, 55%);
+  --cro-warning: hsl(38, 92%, 55%);
+  --cro-danger: hsl(0, 84%, 65%);
 }
 
 .dark {
