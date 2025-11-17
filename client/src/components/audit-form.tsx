@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Globe, Building, Search, BarChart } from "lucide-react";
+import { Globe, Building, Search, BarChart, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import { auditRequestSchema, type AuditRequest, type PDPAuditResults } from "@shared/schema";
 
 interface AuditFormProps {
@@ -18,6 +19,7 @@ interface AuditFormProps {
 export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
 
   const form = useForm<AuditRequest>({
     resolver: zodResolver(auditRequestSchema),
@@ -43,6 +45,29 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
 
       if (!response.ok) {
         const errorData = await response.json();
+        
+        // Special handling for authentication errors
+        if (response.status === 401) {
+          toast({
+            title: "Authentication Required",
+            description: "Please sign in to generate audit reports.",
+            variant: "destructive",
+            action: (
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => window.location.href = '/api/login'}
+                className="gap-2"
+              >
+                <LogIn className="h-4 w-4" />
+                Sign In
+              </Button>
+            ),
+          });
+          setIsSubmitting(false);
+          return;
+        }
+        
         throw new Error(errorData.message || "Failed to generate audit");
       }
 
@@ -66,6 +91,30 @@ export default function AuditForm({ onAuditStart, onAuditComplete }: AuditFormPr
 
   return (
     <div>
+      {/* Login Notice for Unauthenticated Users */}
+      {!authLoading && !isAuthenticated && (
+        <div className="max-w-4xl mx-auto mb-6 p-4 bg-primary/10 border border-primary/30 rounded-lg">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <LogIn className="h-5 w-5 text-primary" />
+              <div>
+                <p className="text-sm font-medium text-foreground">Sign in required</p>
+                <p className="text-xs text-muted-foreground">Please sign in to generate CRO audit reports</p>
+              </div>
+            </div>
+            <Button 
+              variant="default"
+              size="sm"
+              onClick={() => window.location.href = '/api/login'}
+              className="cro-gradient text-white"
+            >
+              <LogIn className="mr-2 h-4 w-4" />
+              Sign In
+            </Button>
+          </div>
+        </div>
+      )}
+      
       {/* Form Card */}
       <Card className="max-w-4xl mx-auto mb-16 border-primary/30 shadow-2xl glow-effect">
         <CardContent className="p-10">
