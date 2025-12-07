@@ -303,46 +303,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Generate PDP Audit  
-  app.post("/api/audits", isAuthenticated, async (req: any, res) => {
+  app.post("/api/audits", async (req: any, res) => {
     try {
-      const userId = await getUserId(req);
-      if (!userId) {
+      let userId = await getUserId(req);
+      
+      if (!userId && !isTestMode()) {
         return res.status(401).json({ message: 'User not authenticated' });
       }
-      const { websiteUrl, businessContext } = auditRequestSchema.parse(req.body);
       
-      let subscription = await storage.getSubscriptionByUserId(userId);
-      
-      if (!subscription) {
-        try {
-          subscription = await storage.createSubscription({
-            userId,
-            plan: "FREE",
-            status: "active",
-          });
-        } catch (error) {
-          console.error("Failed to create subscription:", error);
-        }
+      if (!userId && isTestMode()) {
+        console.log('[TEST MODE] Allowing unauthenticated audit');
+        userId = 0;
       }
       
-      const plan = (subscription?.plan as keyof typeof PLAN_LIMITS) || 'FREE';
-      const limits = PLAN_LIMITS[plan];
-      const currentMonth = new Date().toISOString().slice(0, 7);
-      const usage = await storage.getUsageForMonth(userId, currentMonth);
+      const { websiteUrl, businessContext } = auditRequestSchema.parse(req.body);
       
-      if (!isTestMode() && limits.auditsPerMonth !== -1) {
-        const usedAudits = usage?.auditsUsed || 0;
-        if (usedAudits >= limits.auditsPerMonth) {
-          return res.status(403).json({ 
-            message: `You've reached your ${plan} plan limit of ${limits.auditsPerMonth} audits per month. Please upgrade to continue.`,
-            limit: limits.auditsPerMonth,
-            used: usedAudits,
-          });
+      if (!isTestMode() && userId) {
+        let subscription = await storage.getSubscriptionByUserId(userId);
+        
+        if (!subscription) {
+          try {
+            subscription = await storage.createSubscription({
+              userId,
+              plan: "FREE",
+              status: "active",
+            });
+          } catch (error) {
+            console.error("Failed to create subscription:", error);
+          }
+        }
+        
+        const plan = (subscription?.plan as keyof typeof PLAN_LIMITS) || 'FREE';
+        const limits = PLAN_LIMITS[plan];
+        const currentMonth = new Date().toISOString().slice(0, 7);
+        const usage = await storage.getUsageForMonth(userId, currentMonth);
+        
+        if (limits.auditsPerMonth !== -1) {
+          const usedAudits = usage?.auditsUsed || 0;
+          if (usedAudits >= limits.auditsPerMonth) {
+            return res.status(403).json({ 
+              message: `You've reached your ${plan} plan limit of ${limits.auditsPerMonth} audits per month. Please upgrade to continue.`,
+              limit: limits.auditsPerMonth,
+              used: usedAudits,
+            });
+          }
         }
       }
       
       if (isTestMode()) {
-        console.log('[TEST MODE] Bypassing audit limits for testing');
+        console.log('[TEST MODE] Bypassing auth and audit limits for testing');
       }
       
       console.log(`Processing PDP audit request for: ${websiteUrl}`);
@@ -352,22 +361,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
         businessContext
       );
 
-      const audit = await storage.createAudit({
-        userId,
-        websiteUrl,
-        businessContext: businessContext || null,
-        auditResults: auditResults,
-        overallScore: auditResults.overallScore || 0
-      });
-      
-      await storage.incrementUsage(userId, currentMonth);
+      if (isTestMode() && userId === 0) {
+        res.json({
+          ...auditResults,
+          id: Date.now(),
+          websiteUrl,
+          createdAt: new Date().toISOString()
+        });
+      } else {
+        const audit = await storage.createAudit({
+          userId: userId!,
+          websiteUrl,
+          businessContext: businessContext || null,
+          auditResults: auditResults,
+          overallScore: auditResults.overallScore || 0
+        });
+        
+        const currentMonth = new Date().toISOString().slice(0, 7);
+        await storage.incrementUsage(userId!, currentMonth);
 
-      res.json({
-        ...auditResults,
-        id: audit.id,
-        websiteUrl,
-        createdAt: audit.createdAt
-      });
+        res.json({
+          ...auditResults,
+          id: audit.id,
+          websiteUrl,
+          createdAt: audit.createdAt
+        });
+      }
     } catch (error) {
       console.error("Error generating audit:", error);
       res.status(500).json({ 
