@@ -32,19 +32,43 @@ Preferred communication style: Simple, everyday language.
 - **Website URL Input**: Users submit URLs for analysis.
 - **Business Context**: Optional field for additional business information.
 - **Screenshot Upload**: Optional screenshot analysis for visual insights, including multi-device capture (Desktop, Mobile, Tablet).
-- **AI-Powered Analysis**: Integration with OpenAI GPT-4 for comprehensive CRO audits and visual analysis.
-- **Structured Results**: Detailed audit reports with sections, recommendations, and scores.
+- **AI-Powered Analysis**: Integration with Claude AI (claude-sonnet-4-20250514) for high-accuracy PDP audits with specialized prompts.
+- **Structured Results**: Detailed audit reports with 20 PDP criteria, recommendations, and weighted scoring.
 - **File Analysis**: Support for PDF, Word, and PowerPoint file content analysis.
 - **Subscription System**: Three pricing tiers (FREE, PRO, AGENCY) with Stripe integration.
 - **Professional Export**: Generation of PDF, Word, and PowerPoint reports with embedded data and screenshots.
 
+### PDP Analysis Criteria (20 Criteria)
+1. Product Title & Branding
+2. Pricing & Value Communication  
+3. Primary CTA (Add to Cart/Buy Now)
+4. Product Media Gallery
+5. Product Description Quality
+6. Social Proof & Reviews
+7. Trust Signals & Badges
+8. Shipping & Delivery Info
+9. Return Policy Visibility
+10. Size/Variant Selection
+11. Stock/Availability Indicators
+12. Cross-sell/Upsell Elements
+13. Mobile Optimization
+14. Page Load Performance
+15. Above-the-fold Content
+16. FAQ/Support Access
+17. Wishlist/Save Features
+18. Share/Social Features
+19. Comparison Tools
+20. Payment Options Display
+
 ### Data Flow
-User input is validated, screenshots are processed (converted to base64, analyzed by OpenAI Vision API), and AI analysis (GPT-4) generates audit results. Results are structured, stored, and displayed interactively.
+User input is validated, screenshots are processed, and Claude AI generates audit results using specialized PDP prompts with temperature 0.3 for consistency. Results are structured with 20 criteria evaluations (PASS/PARTIAL/FAIL), stored, and displayed interactively.
 
 ## External Dependencies
 
 ### AI & Machine Learning
-- **OpenAI API**: GPT-4 for text analysis and Vision API for screenshot analysis (using "gpt-4o" model).
+- **Claude AI (Anthropic)**: Primary provider for high-accuracy PDP audits (claude-sonnet-4-20250514 model with temperature 0.3).
+- **OpenAI API**: Fallback provider for text analysis (gpt-4o model).
+- **Gemini AI**: Secondary fallback provider.
 
 ### Database & Infrastructure
 - **Neon Database**: PostgreSQL serverless database provider.
