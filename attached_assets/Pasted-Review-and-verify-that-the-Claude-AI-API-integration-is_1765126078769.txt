@@ -1,0 +1,88 @@
+Review and verify that the Claude AI API integration is implemented correctly. Check the following:
+
+API IMPLEMENTATION CHECK:
+
+1. ENDPOINT VERIFICATION
+- Are we using the correct endpoint: https://api.anthropic.com/v1/messages
+- Is the HTTP method POST?
+- Show me the exact fetch() call being used
+
+2. HEADERS CHECK
+Verify these required headers are present:
+- "Content-Type": "application/json"
+- "x-api-key": should NOT be included (it's handled automatically in this environment)
+- "anthropic-version": "2023-06-01" (optional but recommended)
+
+3. REQUEST BODY STRUCTURE
+Check if the body includes:
+- model: "claude-sonnet-4-20250514" (latest Sonnet 4.5 model)
+- max_tokens: 1000 or higher
+- messages: array with proper structure [{ role: "user", content: "..." }]
+
+Example of CORRECT implementation:
+```javascript
+const response = await fetch("https://api.anthropic.com/v1/messages", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    // NO API KEY - it's handled automatically
+  },
+  body: JSON.stringify({
+    model: "claude-sonnet-4-20250514",
+    max_tokens: 4000,
+    messages: [
+      { 
+        role: "user", 
+        content: "Analyze this webpage and provide CRO audit..." 
+      }
+    ]
+  })
+});
+
+const data = await response.json();
+```
+
+4. RESPONSE HANDLING
+Verify we're correctly parsing the response:
+- data.content is an array
+- Extract text from: data.content[0].text
+- Handle errors properly (check data.error)
+
+5. PROMPT ENGINEERING
+Check if the prompt to Claude includes:
+- Clear instructions on what to analyze
+- The webpage URL or content
+- Specific criteria to evaluate
+- Expected output format (JSON or structured text)
+- Page type information
+
+6. ERROR HANDLING
+Verify these error cases are handled:
+- API rate limits (429 error)
+- Invalid API response
+- Network errors
+- Timeout issues
+- Empty or malformed responses
+
+7. COST OPTIMIZATION
+Check if we're being efficient:
+- Are we sending minimal necessary data?
+- Are we caching results to avoid duplicate API calls?
+- Are we using appropriate max_tokens (not too high)?
+
+TESTING REQUESTS:
+Show me:
+1. The exact API call code currently being used
+2. A sample request body that would be sent
+3. How the response is being parsed
+4. What happens if the API returns an error
+
+Add console.log statements that show:
+- "Sending request to Claude API..."
+- The request body (without sensitive data)
+- "Received response from Claude API"
+- The parsed response data
+
+If the API integration is NOT currently implemented, tell me and I'll provide the correct implementation code.
+
+Is the Claude AI API being used to actually analyze the webpage, or is the tool using mock/simulated data? Please clarify.

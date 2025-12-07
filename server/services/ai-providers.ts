@@ -87,6 +87,10 @@ export class MultiAIService {
   private async generateWithClaude(prompt: string): Promise<any> {
     if (!this.anthropic) throw new Error('Claude not initialized');
 
+    console.log('📤 Sending request to Claude API...');
+    console.log(`   Model: ${DEFAULT_CLAUDE_MODEL}`);
+    console.log(`   Prompt length: ${prompt.length} characters`);
+
     try {
       const response = await this.anthropic.messages.create({
         model: DEFAULT_CLAUDE_MODEL,
@@ -99,6 +103,10 @@ export class MultiAIService {
           }
         ]
       });
+
+      console.log('📥 Received response from Claude API');
+      console.log(`   Stop reason: ${response.stop_reason}`);
+      console.log(`   Usage: ${response.usage?.input_tokens} input, ${response.usage?.output_tokens} output tokens`);
 
       const content = response.content[0];
       if (content.type === 'text') {
@@ -114,12 +122,35 @@ export class MultiAIService {
         // Clean up the JSON text
         jsonText = jsonText.trim();
         
-        return JSON.parse(jsonText);
+        const parsed = JSON.parse(jsonText);
+        console.log('✅ Successfully parsed Claude response as JSON');
+        return parsed;
       }
       throw new Error('Invalid response format from Claude');
-    } catch (error) {
-      console.error('Claude error:', error);
-      throw error;
+    } catch (error: any) {
+      // Enhanced error handling with specific error types
+      if (error?.status === 429) {
+        console.error('❌ Claude API rate limit exceeded (429)');
+        throw new Error('Rate limit exceeded - please try again later');
+      } else if (error?.status === 400) {
+        console.error('❌ Claude API bad request (400):', error.message);
+        throw new Error(`API error: ${error.message || 'Bad request'}`);
+      } else if (error?.status === 401 || error?.status === 403) {
+        console.error('❌ Claude API authentication error:', error.status);
+        throw new Error('API authentication failed - check API key');
+      } else if (error?.status === 500 || error?.status === 502 || error?.status === 503) {
+        console.error('❌ Claude API server error:', error.status);
+        throw new Error('Claude API is temporarily unavailable');
+      } else if (error?.name === 'AbortError' || error?.code === 'ETIMEDOUT') {
+        console.error('❌ Claude API timeout');
+        throw new Error('Request timed out - please try again');
+      } else if (error instanceof SyntaxError) {
+        console.error('❌ Failed to parse Claude response as JSON:', error.message);
+        throw new Error('Invalid JSON response from Claude');
+      } else {
+        console.error('❌ Claude error:', error?.message || error);
+        throw error;
+      }
     }
   }
 
