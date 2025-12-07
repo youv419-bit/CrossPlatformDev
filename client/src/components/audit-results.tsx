@@ -97,16 +97,6 @@ export default function AuditResults({ results, websiteUrl, onNewAudit }: AuditR
     }
   };
 
-  const handleExportFixReport = () => {
-    console.log('Export Fix Report clicked, audit ID:', results.id);
-    if (results.id) {
-      window.open(`/api/audits/${results.id}/export/fix-report-pdf`, '_blank');
-    } else {
-      console.error('No audit ID available for Fix Report export');
-      alert('Unable to export Fix Report: Audit ID not found.');
-    }
-  };
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -141,10 +131,6 @@ export default function AuditResults({ results, websiteUrl, onNewAudit }: AuditR
                 <DropdownMenuItem onClick={handleExportWord} data-testid="menu-export-word">
                   <Download className="h-4 w-4 mr-2" />
                   Export as Word
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportFixReport} data-testid="menu-export-fix-report">
-                  <Download className="h-4 w-4 mr-2" />
-                  CRO Fix Report (PDF)
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
