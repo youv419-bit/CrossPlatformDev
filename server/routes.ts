@@ -520,6 +520,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Export audit as CRO Fix Report (Markdown)
+  app.get("/api/audits/:id/export/fix-report", async (req, res) => {
+    try {
+      const idParam = req.params.id;
+      let audit: any = null;
+      
+      if (idParam.startsWith('test-') && testModeAuditCache.has(idParam)) {
+        audit = testModeAuditCache.get(idParam);
+        console.log(`[TEST MODE] Retrieved audit from cache: ${idParam}`);
+      } else {
+        const id = parseInt(idParam);
+        if (!isNaN(id)) {
+          audit = await storage.getAudit(id);
+        }
+      }
+      
+      if (!audit || !audit.auditResults) {
+        return res.status(404).json({ message: "Audit not found" });
+      }
+
+      const { generateCROFixReport } = await import('./services/cro-fix-report-generator');
+      const report = await generateCROFixReport(audit.auditResults as any);
+      
+      res.json(report);
+    } catch (error) {
+      console.error("Error generating CRO Fix Report:", error);
+      res.status(500).json({ message: "Failed to generate CRO Fix Report" });
+    }
+  });
+
+  // Export CRO Fix Report as PDF
+  app.get("/api/audits/:id/export/fix-report-pdf", async (req, res) => {
+    try {
+      const idParam = req.params.id;
+      let audit: any = null;
+      
+      if (idParam.startsWith('test-') && testModeAuditCache.has(idParam)) {
+        audit = testModeAuditCache.get(idParam);
+        console.log(`[TEST MODE] Retrieved audit from cache: ${idParam}`);
+      } else {
+        const id = parseInt(idParam);
+        if (!isNaN(id)) {
+          audit = await storage.getAudit(id);
+        }
+      }
+      
+      if (!audit || !audit.auditResults) {
+        return res.status(404).json({ message: "Audit not found" });
+      }
+
+      const { generateCROFixReport } = await import('./services/cro-fix-report-generator');
+      const report = await generateCROFixReport(audit.auditResults as any);
+      
+      const { generateCROFixReportPDF } = await import('./services/cro-fix-report-pdf');
+      const pdfBuffer = await generateCROFixReportPDF(report);
+      
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="CRO-Fix-Report-${audit.websiteUrl.replace(/https?:\/\//, '').replace(/[^a-zA-Z0-9]/g, '-')}.pdf"`);
+      res.send(pdfBuffer);
+    } catch (error) {
+      console.error("Error generating CRO Fix Report PDF:", error);
+      res.status(500).json({ message: "Failed to generate CRO Fix Report PDF" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
