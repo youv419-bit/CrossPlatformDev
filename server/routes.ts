@@ -28,6 +28,8 @@ function isTestMode(): boolean {
   return process.env.TEST_MODE === 'true';
 }
 
+const testModeAuditCache: Map<string, any> = new Map();
+
 // Helper to get numeric userId from session with fallback for legacy sessions
 async function getUserId(req: any): Promise<number | null> {
   if (!req.isAuthenticated()) {
@@ -362,11 +364,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
 
       if (isTestMode() && userId === 0) {
+        const testAuditId = `test-${Date.now()}`;
+        const testAudit = {
+          id: testAuditId,
+          websiteUrl,
+          auditResults,
+          overallScore: auditResults.overallScore || 0,
+          createdAt: new Date().toISOString()
+        };
+        testModeAuditCache.set(testAuditId, testAudit);
+        console.log(`[TEST MODE] Cached audit with ID: ${testAuditId}`);
+        
         res.json({
           ...auditResults,
-          id: Date.now(),
+          id: testAuditId,
           websiteUrl,
-          createdAt: new Date().toISOString()
+          createdAt: testAudit.createdAt
         });
       } else {
         const audit = await storage.createAudit({
@@ -399,8 +412,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get audit by ID
   app.get("/api/audits/:id", async (req, res) => {
     try {
-      const id = parseInt(req.params.id);
-      const audit = await storage.getAudit(id);
+      const idParam = req.params.id;
+      let audit: any = null;
+      
+      if (idParam.startsWith('test-') && testModeAuditCache.has(idParam)) {
+        audit = testModeAuditCache.get(idParam);
+        console.log(`[TEST MODE] Retrieved audit from cache: ${idParam}`);
+      } else {
+        const id = parseInt(idParam);
+        if (!isNaN(id)) {
+          audit = await storage.getAudit(id);
+        }
+      }
       
       if (!audit) {
         return res.status(404).json({ message: "Audit not found" });
@@ -432,8 +455,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Export audit as PDF with real screenshots
   app.get("/api/audits/:id/export/pdf", async (req, res) => {
     try {
-      const id = parseInt(req.params.id);
-      const audit = await storage.getAudit(id);
+      const idParam = req.params.id;
+      let audit: any = null;
+      
+      if (idParam.startsWith('test-') && testModeAuditCache.has(idParam)) {
+        audit = testModeAuditCache.get(idParam);
+        console.log(`[TEST MODE] Retrieved audit from cache: ${idParam}`);
+      } else {
+        const id = parseInt(idParam);
+        if (!isNaN(id)) {
+          audit = await storage.getAudit(id);
+        }
+      }
       
       if (!audit || !audit.auditResults) {
         return res.status(404).json({ message: "Audit not found" });
@@ -457,8 +490,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Export audit as Word document
   app.get("/api/audits/:id/export/docx", async (req, res) => {
     try {
-      const id = parseInt(req.params.id);
-      const audit = await storage.getAudit(id);
+      const idParam = req.params.id;
+      let audit: any = null;
+      
+      if (idParam.startsWith('test-') && testModeAuditCache.has(idParam)) {
+        audit = testModeAuditCache.get(idParam);
+        console.log(`[TEST MODE] Retrieved audit from cache: ${idParam}`);
+      } else {
+        const id = parseInt(idParam);
+        if (!isNaN(id)) {
+          audit = await storage.getAudit(id);
+        }
+      }
       
       if (!audit || !audit.auditResults) {
         return res.status(404).json({ message: "Audit not found" });
