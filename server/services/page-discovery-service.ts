@@ -1,9 +1,10 @@
 import fetch from 'node-fetch';
 import * as htmlParser from 'node-html-parser';
+import { detectPageType, PageType } from './page-type-criteria';
 
 export interface DiscoveredPage {
   url: string;
-  type: 'homepage' | 'product';
+  type: PageType;
   title: string;
   isAccessible: boolean;
 }
@@ -128,10 +129,11 @@ export class PageDiscoveryService {
                        document.querySelector('h1')?.text?.trim() || 
                        'Product Page';
           
-          console.log(`✅ Found product page: ${finalUrl} (score: ${productScore})`);
+          const detectedType = detectPageType(finalUrl);
+          console.log(`✅ Found product page: ${finalUrl} (score: ${productScore}, type: ${detectedType})`);
           return {
             url: finalUrl,
-            type: 'product',
+            type: detectedType === 'HOMEPAGE' ? 'PDP' : detectedType,
             title,
             isAccessible: true
           };
@@ -155,9 +157,10 @@ export class PageDiscoveryService {
       const homeDocument = htmlParser.parse(homeHtml);
       const homeTitle = homeDocument.querySelector('title')?.text?.trim() || 'Homepage';
       
+      const homePageType = detectPageType(homeUrl);
       discoveredPages.push({
         url: homeUrl,
-        type: 'homepage',
+        type: homePageType,
         title: homeTitle,
         isAccessible: true
       });
@@ -177,7 +180,7 @@ export class PageDiscoveryService {
         // If no product page found, create a placeholder indicating the issue
         discoveredPages.push({
           url: websiteUrl + '/products',
-          type: 'product',
+          type: 'PDP',
           title: 'No Product Page Found',
           isAccessible: false
         });

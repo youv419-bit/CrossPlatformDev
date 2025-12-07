@@ -111,7 +111,7 @@ export const pdpCriteriaSchema = z.object({
 });
 
 export const pageAnalysisSchema = z.object({
-  pageType: z.enum(["homepage", "product"]),
+  pageType: z.string(),
   pageUrl: z.string(),
   pageTitle: z.string(),
   criteria: z.array(pdpCriteriaSchema),

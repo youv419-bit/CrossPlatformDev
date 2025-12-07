@@ -1,0 +1,59 @@
+Fix my CRO audit tool with the following critical issues:
+
+PROBLEM 1: Incorrect Page Type Detection
+- Both pages are labeled "HOMEPAGE PAGE ANALYSIS" when one is actually a product page
+- URL https://detectivedox.de/products/ultimatebundle should be detected as "PRODUCT PAGE" not "HOMEPAGE"
+
+Fix: Create a detectPageType() function that checks:
+- If URL contains "/products/" or "/product/" → return "PDP" (Product Detail Page)
+- If URL contains "/collections/" or "/category/" → return "COLLECTION"
+- If URL is just the domain (no path) → return "HOMEPAGE"
+- Otherwise → return "OTHER"
+
+PROBLEM 2: Wrong Criteria Applied to Page Types
+- Homepage is being evaluated with PDP criteria (like "variant selection", "size guide", etc.)
+- This doesn't make sense - different page types need different criteria
+
+Fix: Create separate criteria sets:
+- PDP criteria: product title, price, variants, media gallery, reviews, shipping, returns, etc.
+- HOMEPAGE criteria: value proposition, hero CTA, trust signals, featured products, navigation
+- COLLECTION criteria: filtering, sorting, product grid, pagination
+
+PROBLEM 3: Misleading "PARTIAL" Scores with 70%
+- Many criteria show 70% score with note "Would be evaluated on product page"
+- These should either be N/A (not applicable) or actually evaluated
+
+Fix: Only evaluate criteria that are relevant to the detected page type. Don't give partial scores for irrelevant criteria.
+
+PROBLEM 4: Homepage Penalized for Missing Product Elements
+- Homepage scores 0% for "High-quality media gallery" (product images)
+- Homepage shouldn't be evaluated on product-specific criteria
+
+Fix: Only apply product-specific criteria (media gallery, variants, size guide) to actual product pages.
+
+PROBLEM 5: Inconsistent Scoring Logic
+- H1 with 316 characters gets 50% score
+- H1 with 15 characters also gets 50% score
+- These are different problems and should score differently
+
+Fix: 
+- Too long (>70 chars): Score based on how far over (e.g., 316 chars = 30% score)
+- Too short (<25 chars): Score based on how far under (e.g., 15 chars = 40% score)
+- Just right (25-70 chars): 100% score
+
+REQUIRED IMPLEMENTATION:
+1. Add page type detection as first step in audit
+2. Load appropriate criteria based on page type
+3. Only evaluate relevant criteria for that page type
+4. Generate accurate scores without fake "PARTIAL" ratings
+5. Display page type clearly in report (e.g., "PRODUCT PAGE ANALYSIS" not "HOMEPAGE PAGE ANALYSIS")
+6. Create meaningful recommendations based on actual findings
+
+OUTPUT FORMAT:
+- Clear page type label at top of each page analysis
+- Only show criteria relevant to that page type
+- Accurate pass/fail/partial status
+- Specific, actionable recommendations
+- Overall score calculated only from applicable criteria
+
+Make these fixes to ensure the tool correctly identifies page types and applies appropriate evaluation criteria.

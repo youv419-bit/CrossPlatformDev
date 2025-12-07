@@ -3,33 +3,16 @@ import { PDPAuditResults, PageAnalysis, PDPCriteria } from '@shared/schema';
 import { pageDiscoveryService, DiscoveredPage } from './page-discovery-service';
 import { multiAI } from './ai-providers';
 import { PDPAuditEngine } from './pdp-audit-engine';
+import { 
+  PageType, 
+  CriterionDefinition,
+  getCriteriaForPageType, 
+  getPageTypeLabel,
+  calculateH1Score 
+} from './page-type-criteria';
 
 export class AIPDPAuditEngine {
   
-  // 20 PDP criteria based on specification
-  private readonly PDP_CRITERIA = [
-    { id: 'clear-product-title', name: 'Clear product title', description: '<h1> exists, 25–70 chars, includes brand or key model/keyword.', weight: 6 },
-    { id: 'visible-price', name: 'Visible price (and currency)', description: 'Price visible above the fold; currency symbol or ISO (€, $, GBP, USD).', weight: 6 },
-    { id: 'savings-shown', name: 'Savings shown (compare-at)', description: 'Shows previous price and/or % off when discounted.', weight: 3 },
-    { id: 'primary-cta', name: 'Primary CTA prominent and above the fold', description: 'One clear "Add to cart/Buy" button in viewport on load.', weight: 7 },
-    { id: 'variant-selection', name: 'Variant selection (if variants exist)', description: 'Options (size/color/etc.) present, labeled, required before add.', weight: 4 },
-    { id: 'media-gallery', name: 'High-quality media gallery', description: '≥4 images ≥1200px on longest side; zoom; optional video/360.', weight: 6 },
-    { id: 'social-proof', name: 'Social proof (ratings + count)', description: 'Aggregate rating (≥3.5/5) and review count shown.', weight: 6 },
-    { id: 'review-content', name: 'Review content block', description: 'At least 5 text reviews, filter/sort available.', weight: 3 },
-    { id: 'shipping-info', name: 'Shipping cost & ETA near CTA', description: 'Plain-language promise (e.g., "Delivers Wed, Sep 10") and cost/free.', weight: 6 },
-    { id: 'returns-guarantee', name: 'Returns/guarantee near CTA', description: 'Return policy, guarantee, or risk reversal near purchase button.', weight: 4 },
-    { id: 'payment-methods', name: 'Payment methods', description: 'Show accepted payment icons/methods near CTA.', weight: 3 },
-    { id: 'urgency-scarcity', name: 'Urgency & scarcity cues', description: 'Limited time/quantity indicators if genuine.', weight: 2 },
-    { id: 'product-description', name: 'Product description & benefits', description: 'Clear benefit-focused copy, not just features.', weight: 5 },
-    { id: 'specifications', name: 'Product specifications', description: 'Technical details, dimensions, material info.', weight: 3 },
-    { id: 'related-products', name: 'Related/upsell products', description: 'Complementary items or upgrades shown.', weight: 2 },
-    { id: 'mobile-optimization', name: 'Mobile-optimized experience', description: 'Touch-friendly buttons, readable text, proper scaling.', weight: 6 },
-    { id: 'page-speed', name: 'Page load speed', description: 'Fast loading, optimized images, minimal blocking.', weight: 5 },
-    { id: 'trust-badges', name: 'Trust badges & security', description: 'SSL indicators, company info, certifications.', weight: 4 },
-    { id: 'breadcrumbs', name: 'Breadcrumb navigation', description: 'Clear path showing category > product location.', weight: 2 },
-    { id: 'faq-section', name: 'FAQ or help section', description: 'Common questions answered on or near the page.', weight: 3 }
-  ];
-
   private technicalFallback = new PDPAuditEngine();
 
   /**
@@ -88,28 +71,32 @@ export class AIPDPAuditEngine {
   }
 
   /**
-   * Analyze a single page using AI with specialized PDP prompt
+   * Analyze a single page using AI with page-type-specific prompt
    */
   private async analyzePageWithAI(page: DiscoveredPage, businessContext?: string): Promise<PageAnalysis> {
-    console.log(`🔍 AI analyzing ${page.type} page: ${page.url}`);
+    const pageTypeLabel = getPageTypeLabel(page.type);
+    console.log(`🔍 AI analyzing ${pageTypeLabel}: ${page.url}`);
 
     // Fetch page HTML for AI analysis
     const htmlContent = await this.fetchPageHTML(page.url);
     
-    // Build specialized PDP analysis prompt - this is the high-accuracy prompt
-    const prompt = this.buildPDPAnalysisPrompt(page.url, htmlContent, page.type, businessContext);
+    // Get criteria specific to this page type
+    const pageCriteria = getCriteriaForPageType(page.type);
     
-    // Use the custom prompt method for PDP-specific analysis with Claude
+    // Build page-type-specific analysis prompt
+    const prompt = this.buildPageTypeSpecificPrompt(page.url, htmlContent, page.type, pageCriteria, businessContext);
+    
+    // Use the custom prompt method for analysis with Claude
     const aiResponse = await multiAI.generateWithCustomPrompt(prompt);
     
-    // Convert AI response to our PDP criteria format
-    const criteria = this.convertAIResponseToPDPCriteria(aiResponse);
+    // Convert AI response to our criteria format using page-specific criteria
+    const criteria = this.convertAIResponseToCriteria(aiResponse, pageCriteria);
     
     // Calculate page score
     const pageScore = this.calculatePageScore(criteria);
 
     return {
-      pageType: page.type,
+      pageType: pageTypeLabel,
       pageUrl: page.url,
       pageTitle: page.title,
       criteria,
@@ -193,28 +180,33 @@ export class AIPDPAuditEngine {
   }
 
   /**
-   * Build specialized prompt for PDP analysis - optimized for Claude AI accuracy
+   * Build page-type-specific prompt for analysis
    */
-  private buildPDPAnalysisPrompt(url: string, htmlContent: string, pageType: string, businessContext?: string): string {
-    return `You are an elite CRO (Conversion Rate Optimization) and e-commerce expert with 15+ years of experience analyzing Product Detail Pages. Your analysis must be precise, evidence-based, and actionable.
+  private buildPageTypeSpecificPrompt(url: string, htmlContent: string, pageType: PageType, criteria: CriterionDefinition[], businessContext?: string): string {
+    const pageTypeLabel = getPageTypeLabel(pageType);
+    const criteriaIds = criteria.map(c => c.id).join(', ');
+    
+    return `You are an elite CRO (Conversion Rate Optimization) and e-commerce expert with 15+ years of experience. Your analysis must be precise, evidence-based, and actionable.
 
 PAGE BEING ANALYZED: ${url}
-PAGE TYPE: ${pageType.toUpperCase()}
+PAGE TYPE: ${pageTypeLabel}
 ${businessContext ? `\nBUSINESS CONTEXT:\n${businessContext}` : ''}
 
 HTML CONTENT:
 ${htmlContent}
 
-YOUR TASK: Perform a thorough, accurate analysis of this ${pageType} page against each of the 20 PDP criteria below.
+YOUR TASK: Perform a thorough, accurate analysis of this ${pageTypeLabel.toLowerCase()} against the ${criteria.length} criteria specific to this page type.
+
+IMPORTANT: Only evaluate criteria that are relevant to this ${pageTypeLabel.toLowerCase()}. The criteria below have been specifically selected for this page type.
 
 EVALUATION METHODOLOGY:
 - Carefully examine the HTML for evidence of each criterion
 - Cite specific elements, classes, text content, or structural patterns you find
 - If a criterion cannot be fully evaluated from HTML alone (e.g., page speed), note this and provide your best assessment
-- For homepages, adapt criteria to homepage context (e.g., "primary CTA" becomes main homepage CTA)
+- Do NOT give "partial" scores for criteria that don't apply - only evaluate what's actually relevant
 
-THE 20 PDP CRITERIA:
-${this.PDP_CRITERIA.map((c, i) => `${i + 1}. ${c.name} (Weight: ${c.weight}): ${c.description}`).join('\n')}
+THE ${criteria.length} CRITERIA FOR ${pageTypeLabel}:
+${criteria.map((c, i) => `${i + 1}. ${c.name} (Weight: ${c.weight}): ${c.description}`).join('\n')}
 
 SCORING GUIDELINES:
 - "pass" with score 80-100: Criterion fully implemented and well-optimized
@@ -225,29 +217,21 @@ RETURN A VALID JSON OBJECT with this EXACT structure (no markdown, no extra text
 {
   "criteriaAnalysis": [
     {
-      "id": "clear-product-title",
-      "name": "Clear product title",
+      "id": "${criteria[0]?.id || 'example-id'}",
+      "name": "${criteria[0]?.name || 'Example Name'}",
       "status": "pass",
       "score": 85,
-      "findings": ["Found H1 tag: 'Product Name - Brand Name' at 38 characters", "Includes brand identifier"],
-      "recommendations": ["Consider adding key product benefit to title"]
-    },
-    {
-      "id": "visible-price",
-      "name": "Visible price (and currency)",
-      "status": "partial",
-      "score": 55,
-      "findings": ["Price element found but positioned below fold", "Currency symbol (GBP) is present"],
-      "recommendations": ["Move price display higher in the layout for immediate visibility"]
+      "findings": ["Specific evidence found in HTML", "Details about implementation"],
+      "recommendations": ["Specific actionable improvement"]
     }
   ]
 }
 
 USE THESE EXACT CRITERION IDs IN ORDER:
-clear-product-title, visible-price, savings-shown, primary-cta, variant-selection, media-gallery, social-proof, review-content, shipping-info, returns-guarantee, payment-methods, urgency-scarcity, product-description, specifications, related-products, mobile-optimization, page-speed, trust-badges, breadcrumbs, faq-section
+${criteriaIds}
 
 CRITICAL ACCURACY REQUIREMENTS:
-1. Include ALL 20 criteria in your response - do not skip any
+1. Include ALL ${criteria.length} criteria in your response - do not skip any
 2. Base findings on ACTUAL HTML evidence - cite specific elements when possible
 3. Findings should be factual observations, not assumptions
 4. Recommendations must be specific and implementable
@@ -255,9 +239,9 @@ CRITICAL ACCURACY REQUIREMENTS:
   }
 
   /**
-   * Convert AI response to PDP criteria format
+   * Convert AI response to criteria format using page-specific criteria
    */
-  private convertAIResponseToPDPCriteria(aiResponse: any): PDPCriteria[] {
+  private convertAIResponseToCriteria(aiResponse: any, pageCriteria: CriterionDefinition[]): PDPCriteria[] {
     const criteria: PDPCriteria[] = [];
 
     // Helper function to clean and validate text array
@@ -268,7 +252,7 @@ CRITICAL ACCURACY REQUIREMENTS:
         .filter(item => !item.match(/^[•\-\*\s]+$/)); // Remove items that are just bullets/dashes
     };
 
-    for (const criterion of this.PDP_CRITERIA) {
+    for (const criterion of pageCriteria) {
       // Find matching criterion in AI response
       const aiCriterion = aiResponse.criteriaAnalysis?.find((c: any) => c.id === criterion.id);
       
@@ -285,7 +269,7 @@ CRITICAL ACCURACY REQUIREMENTS:
         const cleanedRecs = cleanTextArray(rawRecs);
         const recommendations = cleanedRecs.length > 0 
           ? cleanedRecs 
-          : [`Optimize ${criterion.name.toLowerCase()} according to e-commerce best practices.`];
+          : [`Optimize ${criterion.name.toLowerCase()} according to best practices.`];
 
         criteria.push({
           id: criterion.id,
@@ -308,7 +292,7 @@ CRITICAL ACCURACY REQUIREMENTS:
           status: 'fail',
           score: 0,
           findings: [`${criterion.name} was not analyzed in this audit.`],
-          recommendations: [`Implement ${criterion.name.toLowerCase()} according to e-commerce best practices.`],
+          recommendations: [`Implement ${criterion.name.toLowerCase()} according to best practices.`],
           detectMethod: `AI analysis of ${criterion.name.toLowerCase()}`
         });
       }
@@ -402,7 +386,10 @@ CRITICAL ACCURACY REQUIREMENTS:
    * Create a fallback analysis when AI fails
    */
   private createFallbackAnalysis(page: DiscoveredPage): PageAnalysis {
-    const criteria: PDPCriteria[] = this.PDP_CRITERIA.map(criterion => ({
+    const pageCriteria = getCriteriaForPageType(page.type);
+    const pageTypeLabel = getPageTypeLabel(page.type);
+    
+    const criteria: PDPCriteria[] = pageCriteria.map(criterion => ({
       id: criterion.id,
       name: criterion.name,
       description: criterion.description,
@@ -415,7 +402,7 @@ CRITICAL ACCURACY REQUIREMENTS:
     }));
 
     return {
-      pageType: page.type,
+      pageType: pageTypeLabel,
       pageUrl: page.url,
       pageTitle: page.title,
       criteria,

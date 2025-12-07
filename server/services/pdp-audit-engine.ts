@@ -2,6 +2,17 @@ import fetch from 'node-fetch';
 import * as htmlParser from 'node-html-parser';
 import { PDPCriteria, PageAnalysis, PDPAuditResults } from '@shared/schema';
 import { pageDiscoveryService, DiscoveredPage } from './page-discovery-service';
+import { 
+  PageType,
+  CriterionDefinition,
+  getCriteriaForPageType, 
+  getPageTypeLabel,
+  calculateH1Score,
+  PDP_CRITERIA as TYPE_SPECIFIC_PDP_CRITERIA,
+  HOMEPAGE_CRITERIA,
+  COLLECTION_CRITERIA,
+  OTHER_PAGE_CRITERIA
+} from './page-type-criteria';
 
 export class PDPAuditEngine {
   
@@ -432,12 +443,265 @@ export class PDPAuditEngine {
     };
   }
 
+  /**
+   * Evaluate criteria based on page type - uses appropriate evaluation logic for each criterion
+   */
+  private evaluateCriterionByType(document: any, criterion: CriterionDefinition, pageType: PageType): PDPCriteria {
+    const findings: string[] = [];
+    const recommendations: string[] = [];
+    let status: 'pass' | 'fail' | 'partial' = 'fail';
+    let score = 0;
+
+    try {
+      switch (criterion.id) {
+        // Common criteria across page types
+        case 'clear-product-title':
+        case 'page-title':
+        case 'category-title':
+        case 'value-proposition': {
+          const h1 = document.querySelector('h1');
+          if (h1) {
+            const title = (h1.textContent || h1.innerText || h1.text || '').trim();
+            const length = title.length;
+            const h1Score = calculateH1Score(length);
+            status = h1Score.status;
+            score = h1Score.score;
+            findings.push(`H1 found: "${title.substring(0, 50)}${title.length > 50 ? '...' : ''}" (${length} chars) - ${h1Score.message}`);
+            if (status !== 'pass') {
+              recommendations.push('Optimize H1 length to 25-70 characters for best results');
+            }
+          } else {
+            findings.push('No H1 heading found on page');
+            recommendations.push('Add a clear H1 heading between 25-70 characters');
+          }
+          break;
+        }
+
+        case 'visible-price': {
+          const priceSelectors = ['[itemprop="price"]', '[data-price]', '.price', '.product-price', '.money'];
+          let priceFound = false;
+          for (const selector of priceSelectors) {
+            const priceEl = document.querySelector(selector);
+            if (priceEl) {
+              const priceText = priceEl.text || priceEl.getAttribute('content') || '';
+              if (/[\$€£¥]|USD|EUR|GBP|JPY/i.test(priceText)) {
+                status = 'pass';
+                score = 100;
+                findings.push(`Price found: "${priceText.trim().substring(0, 30)}"`);
+                priceFound = true;
+                break;
+              }
+            }
+          }
+          if (!priceFound) {
+            findings.push('No visible price with currency symbol found');
+            recommendations.push('Display price prominently with currency symbol');
+          }
+          break;
+        }
+
+        case 'primary-cta':
+        case 'hero-cta': {
+          const ctaSelectors = [
+            'button[type="submit"]',
+            'button:contains("Add")',
+            '.add-to-cart',
+            '[data-add-to-cart]',
+            'button.cta',
+            '.cta-button',
+            'a.btn-primary',
+            'a.button--primary'
+          ];
+          let ctaFound = false;
+          for (const selector of ctaSelectors) {
+            try {
+              const cta = document.querySelector(selector);
+              if (cta) {
+                const text = (cta.text || cta.getAttribute('aria-label') || '').trim();
+                status = 'pass';
+                score = 100;
+                findings.push(`Primary CTA found: "${text.substring(0, 30)}"`);
+                ctaFound = true;
+                break;
+              }
+            } catch (e) {}
+          }
+          if (!ctaFound) {
+            const allButtons = document.querySelectorAll('button, .btn, [class*="button"]');
+            if (allButtons.length > 0) {
+              status = 'partial';
+              score = 50;
+              findings.push(`Found ${allButtons.length} buttons, but no clear primary CTA identified`);
+              recommendations.push('Make primary CTA more prominent with clear action text');
+            } else {
+              findings.push('No clear call-to-action button found');
+              recommendations.push('Add a prominent CTA button above the fold');
+            }
+          }
+          break;
+        }
+
+        case 'mobile-optimization': {
+          const viewport = document.querySelector('meta[name="viewport"]');
+          const hasViewport = !!viewport;
+          const touchIcons = document.querySelectorAll('link[rel*="apple-touch-icon"]');
+          
+          if (hasViewport) {
+            status = 'pass';
+            score = 85;
+            findings.push('Mobile viewport meta tag present');
+            if (touchIcons.length > 0) {
+              score = 100;
+              findings.push('Apple touch icons configured');
+            }
+          } else {
+            findings.push('No viewport meta tag found');
+            recommendations.push('Add viewport meta tag for mobile optimization');
+          }
+          break;
+        }
+
+        case 'trust-signals':
+        case 'trust-badges': {
+          const trustKeywords = ['secure', 'trusted', 'guarantee', 'certified', 'verified', 'ssl', 'safe'];
+          const pageText = document.text?.toLowerCase() || '';
+          const trustMatches = trustKeywords.filter(kw => pageText.includes(kw));
+          
+          const trustSelectors = ['.trust-badge', '.trust-seal', '[class*="trust"]', '[class*="secure"]'];
+          let trustElements = 0;
+          for (const selector of trustSelectors) {
+            trustElements += document.querySelectorAll(selector).length;
+          }
+          
+          if (trustMatches.length >= 2 || trustElements > 0) {
+            status = 'pass';
+            score = 85;
+            findings.push(`Trust signals found: ${trustMatches.join(', ')}`);
+          } else if (trustMatches.length === 1) {
+            status = 'partial';
+            score = 50;
+            findings.push('Limited trust signals found');
+            recommendations.push('Add more trust badges, certifications, or security indicators');
+          } else {
+            findings.push('No clear trust signals found');
+            recommendations.push('Add trust badges, security seals, or guarantee messaging');
+          }
+          break;
+        }
+
+        case 'social-proof':
+        case 'social-proof-home': {
+          const ratingSelectors = ['.rating', '[class*="star"]', '[class*="review"]', '[itemprop="ratingValue"]'];
+          let socialProofFound = false;
+          
+          for (const selector of ratingSelectors) {
+            if (document.querySelector(selector)) {
+              status = 'pass';
+              score = 85;
+              findings.push('Rating/review elements found on page');
+              socialProofFound = true;
+              break;
+            }
+          }
+          
+          if (!socialProofFound) {
+            const pageText = document.text?.toLowerCase() || '';
+            if (pageText.includes('review') || pageText.includes('testimonial')) {
+              status = 'partial';
+              score = 50;
+              findings.push('Some social proof text found');
+            } else {
+              findings.push('No ratings or reviews visible');
+              recommendations.push('Add customer reviews, ratings, or testimonials');
+            }
+          }
+          break;
+        }
+
+        case 'navigation': {
+          const nav = document.querySelector('nav, [role="navigation"], .nav, .navigation, header');
+          const menuLinks = document.querySelectorAll('nav a, .nav a, header a');
+          
+          if (nav && menuLinks.length >= 3) {
+            status = 'pass';
+            score = 100;
+            findings.push(`Navigation found with ${menuLinks.length} links`);
+          } else if (nav || menuLinks.length > 0) {
+            status = 'partial';
+            score = 60;
+            findings.push('Basic navigation present');
+            recommendations.push('Improve navigation with clear category structure');
+          } else {
+            findings.push('No clear navigation found');
+            recommendations.push('Add a visible navigation menu');
+          }
+          break;
+        }
+
+        case 'search-functionality': {
+          const searchSelectors = ['input[type="search"]', '[name="search"]', '[name="q"]', '.search-input', '#search'];
+          let searchFound = false;
+          
+          for (const selector of searchSelectors) {
+            if (document.querySelector(selector)) {
+              status = 'pass';
+              score = 100;
+              findings.push('Search functionality found');
+              searchFound = true;
+              break;
+            }
+          }
+          
+          if (!searchFound) {
+            findings.push('No search input found');
+            recommendations.push('Add a visible search bar for product discovery');
+          }
+          break;
+        }
+
+        case 'page-speed':
+        case 'loading-experience': {
+          status = 'partial';
+          score = 70;
+          findings.push('Page speed requires runtime analysis (Lighthouse/WebPageTest)');
+          recommendations.push('Run Lighthouse audit for detailed performance metrics');
+          break;
+        }
+
+        default: {
+          status = 'partial';
+          score = 50;
+          findings.push(`${criterion.name} - requires manual review or additional analysis`);
+          recommendations.push(`Verify ${criterion.name.toLowerCase()} meets best practices`);
+        }
+      }
+    } catch (error) {
+      console.error(`Error evaluating criterion ${criterion.id}:`, error);
+      findings.push('Error during evaluation');
+      recommendations.push('Manual review required');
+    }
+
+    return {
+      id: criterion.id,
+      name: criterion.name,
+      description: criterion.description,
+      weight: criterion.weight,
+      status,
+      score,
+      findings,
+      recommendations,
+      detectMethod: criterion.detectMethod || 'Technical analysis'
+    };
+  }
+
   private async analyzePage(page: DiscoveredPage): Promise<PageAnalysis> {
-    console.log(`🔍 Analyzing ${page.type} page: ${page.url}`);
+    const pageTypeLabel = getPageTypeLabel(page.type);
+    const pageCriteria = getCriteriaForPageType(page.type);
+    console.log(`🔍 Analyzing ${pageTypeLabel}: ${page.url} (${pageCriteria.length} criteria)`);
     
     if (!page.isAccessible) {
-      // Create placeholder analysis for inaccessible pages
-      const placeholderCriteria = this.PDP_CRITERIA.map(criterion => ({
+      // Create placeholder analysis for inaccessible pages using page-specific criteria
+      const placeholderCriteria = pageCriteria.map(criterion => ({
         id: criterion.id,
         name: criterion.name,
         description: criterion.description,
@@ -446,11 +710,11 @@ export class PDPAuditEngine {
         score: 0,
         findings: ['Page not accessible for analysis'],
         recommendations: ['Ensure page is accessible and functional'],
-        detectMethod: criterion.detectMethod
+        detectMethod: criterion.detectMethod || 'Technical analysis'
       }));
 
       return {
-        pageType: page.type,
+        pageType: pageTypeLabel,
         pageUrl: page.url,
         pageTitle: page.title,
         criteria: placeholderCriteria,
@@ -462,9 +726,9 @@ export class PDPAuditEngine {
       const html = await this.fetchPageHTML(page.url);
       const document = htmlParser.parse(html);
       
-      // Evaluate each criterion against this page
-      const criteria = this.PDP_CRITERIA.map(criterion => 
-        this.evaluateCriterion(document, criterion, page.type)
+      // Evaluate each criterion against this page using page-specific criteria
+      const criteria = pageCriteria.map(criterion => 
+        this.evaluateCriterionByType(document, criterion, page.type)
       );
       
       // Calculate weighted page score
@@ -476,17 +740,17 @@ export class PDPAuditEngine {
       );
       const pageScore = Math.round((totalWeightedScore / maxPossibleWeightedScore) * 100);
 
-      console.log(`✅ ${page.type} analysis complete. Score: ${pageScore}%`);
+      console.log(`✅ ${pageTypeLabel} analysis complete. Score: ${pageScore}%`);
 
       return {
-        pageType: page.type,
+        pageType: pageTypeLabel,
         pageUrl: page.url,
         pageTitle: page.title,
         criteria,
         pageScore
       };
     } catch (error) {
-      console.error(`❌ Failed to analyze ${page.type} page:`, error);
+      console.error(`❌ Failed to analyze ${pageTypeLabel}:`, error);
       throw error;
     }
   }
