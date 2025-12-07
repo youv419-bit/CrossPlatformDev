@@ -24,6 +24,10 @@ const upload = multer({
   limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
 });
 
+function isTestMode(): boolean {
+  return process.env.TEST_MODE === 'true';
+}
+
 // Helper to get numeric userId from session with fallback for legacy sessions
 async function getUserId(req: any): Promise<number | null> {
   if (!req.isAuthenticated()) {
@@ -71,6 +75,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         user: user,
         subscription: subscription || { plan: 'FREE', status: 'active' },
         usage: usage || { auditsUsed: 0, month: currentMonth },
+        testMode: isTestMode(),
       });
     } catch (error) {
       console.error("Error fetching user:", error);
@@ -325,7 +330,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const currentMonth = new Date().toISOString().slice(0, 7);
       const usage = await storage.getUsageForMonth(userId, currentMonth);
       
-      if (limits.auditsPerMonth !== -1) {
+      if (!isTestMode() && limits.auditsPerMonth !== -1) {
         const usedAudits = usage?.auditsUsed || 0;
         if (usedAudits >= limits.auditsPerMonth) {
           return res.status(403).json({ 
@@ -334,6 +339,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             used: usedAudits,
           });
         }
+      }
+      
+      if (isTestMode()) {
+        console.log('[TEST MODE] Bypassing audit limits for testing');
       }
       
       console.log(`Processing PDP audit request for: ${websiteUrl}`);
