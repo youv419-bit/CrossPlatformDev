@@ -32,36 +32,39 @@ Preferred communication style: Simple, everyday language.
 - **Website URL Input**: Users submit URLs for analysis.
 - **Business Context**: Optional field for additional business information.
 - **Screenshot Upload**: Optional screenshot analysis for visual insights, including multi-device capture (Desktop, Mobile, Tablet).
-- **AI-Powered Analysis**: Integration with Claude AI (claude-sonnet-4-20250514) for high-accuracy PDP audits with specialized prompts.
-- **Structured Results**: Detailed audit reports with 20 PDP criteria, recommendations, and weighted scoring.
+- **AI-Powered Analysis**: Integration with Claude AI (claude-sonnet-4-20250514) for high-accuracy audits with specialized prompts.
+- **Page-Type-Specific Analysis**: Automatic detection of page types (PDP, HOMEPAGE, COLLECTION, OTHER) with appropriate criteria for each.
+- **Structured Results**: Detailed audit reports with page-type-specific criteria, recommendations, and weighted scoring.
 - **File Analysis**: Support for PDF, Word, and PowerPoint file content analysis.
 - **Subscription System**: Three pricing tiers (FREE, PRO, AGENCY) with Stripe integration.
-- **Professional Export**: Generation of PDF, Word, and PowerPoint reports with embedded data and screenshots.
+- **Professional Export**: Generation of PDF and Word reports with embedded data.
 
-### PDP Analysis Criteria (20 Criteria)
-1. Product Title & Branding
-2. Pricing & Value Communication  
-3. Primary CTA (Add to Cart/Buy Now)
-4. Product Media Gallery
-5. Product Description Quality
-6. Social Proof & Reviews
-7. Trust Signals & Badges
-8. Shipping & Delivery Info
-9. Return Policy Visibility
-10. Size/Variant Selection
-11. Stock/Availability Indicators
-12. Cross-sell/Upsell Elements
-13. Mobile Optimization
-14. Page Load Performance
-15. Above-the-fold Content
-16. FAQ/Support Access
-17. Wishlist/Save Features
-18. Share/Social Features
-19. Comparison Tools
-20. Payment Options Display
+### Page Type Detection
+The system automatically detects page types based on URL patterns:
+- **PDP (Product Detail Page)**: URLs containing /products/, /product/, /p/, /item/, /dp/
+- **HOMEPAGE**: Root domain URLs (/, /index.html, /home)
+- **COLLECTION**: URLs containing /collections/, /category/, /catalog/, /browse/
+- **OTHER**: Any other page types
+
+### Page-Type-Specific Criteria
+
+**PDP Criteria (20 Criteria)**:
+Clear product title, Visible price, Savings shown, Primary CTA, Variant selection, Media gallery, Social proof, Review content, Shipping info, Returns/guarantee, Payment methods, Urgency/scarcity, Product description, Specifications, Related products, Mobile optimization, Page speed, Trust badges, Breadcrumbs, FAQ section
+
+**HOMEPAGE Criteria (14 Criteria)**:
+Value proposition, Hero CTA, Navigation, Trust signals, Featured products, Social proof, Search functionality, Mobile optimization, Page speed, Visual hierarchy, Contact info, Newsletter signup, Brand consistency, Loading experience
+
+**COLLECTION Criteria (14 Criteria)**:
+Category title, Filtering options, Sorting options, Product grid, Product cards, Pagination, Product count, Quick view, Quick add to cart, Breadcrumbs, Mobile optimization, Page speed, Category description, Empty state handling
+
+### H1 Scoring Logic
+Character count affects scoring for H1/title elements:
+- **25-70 characters**: 100% score (optimal)
+- **< 25 characters**: Score decreases based on how short (e.g., 15 chars = ~40%)
+- **> 70 characters**: Score decreases based on excess (e.g., 316 chars = ~15-30%)
 
 ### Data Flow
-User input is validated, screenshots are processed, and Claude AI generates audit results using specialized PDP prompts with temperature 0.3 for consistency. Results are structured with 20 criteria evaluations (PASS/PARTIAL/FAIL), stored, and displayed interactively.
+User input is validated, page type is detected from URL, appropriate criteria are selected, and Claude AI (or technical fallback) generates audit results. Results are structured with page-type-specific criteria evaluations (PASS/PARTIAL/FAIL), stored, and displayed interactively with proper page type labels.
 
 ## External Dependencies
 
