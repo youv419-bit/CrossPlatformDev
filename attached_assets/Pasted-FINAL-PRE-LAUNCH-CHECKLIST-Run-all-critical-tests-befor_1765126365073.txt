@@ -1,0 +1,281 @@
+FINAL PRE-LAUNCH CHECKLIST - Run all critical tests before going live
+
+Perform a comprehensive check of the CRO Audit Tool. This is the FINAL verification before launch.
+
+═══════════════════════════════════════════════════════════════
+
+✓ TEST 1: PAGE TYPE DETECTION ACCURACY
+Test these URLs and verify correct detection:
+
+Input: "https://example.com/"
+Expected Output: "HOMEPAGE"
+
+Input: "https://example.com/products/test-product"
+Expected Output: "PDP" (Product Detail Page)
+
+Input: "https://example.com/collections/all"
+Expected Output: "COLLECTION"
+
+Input: "https://shop.com/product/item-123"
+Expected Output: "PDP"
+
+PASS CRITERIA: All 4 URLs detect correct page type
+ACTION: Display detected page type prominently in UI and console
+
+═══════════════════════════════════════════════════════════════
+
+✓ TEST 2: CRITERIA ASSIGNMENT BY PAGE TYPE
+Verify correct criteria are applied to each page type:
+
+For HOMEPAGE - Should include:
+✓ Clear value proposition
+✓ Hero CTA above the fold
+✓ Trust signals
+✓ Featured products
+✓ Navigation clarity
+✗ Should NOT include: variant selection, size guide, product specifications
+
+For PDP (Product Detail Page) - Should include:
+✓ Clear product title
+✓ Visible price
+✓ High-quality media gallery
+✓ Variant selection
+✓ Social proof (reviews)
+✓ Shipping & returns info
+✗ Should NOT include: homepage-specific criteria
+
+For COLLECTION - Should include:
+✓ Filtering options
+✓ Sorting options
+✓ Product grid layout
+✗ Should NOT include: individual product details
+
+PASS CRITERIA: Each page type has only relevant criteria
+ACTION: Create a showCriteriaList() function for verification
+
+═══════════════════════════════════════════════════════════════
+
+✓ TEST 3: SCORING LOGIC VALIDATION
+Test that scoring is mathematically correct and logical:
+
+Test Case A - Product Title Length:
+- H1 = 15 chars (too short, min 25) → Score should be 40-60%
+- H1 = 45 chars (perfect range 25-70) → Score should be 90-100%
+- H1 = 316 chars (way too long) → Score should be 10-30%
+
+Test Case B - Media Gallery:
+- 0 images on PDP → Score = 0%
+- 2 images on PDP → Score = 40-50%
+- 4+ images on PDP → Score = 90-100%
+- Images on HOMEPAGE → Should NOT be evaluated as product gallery
+
+Test Case C - Overall Score Calculation:
+- Formula: (Sum of weighted scores) / (Total possible weighted points) × 100
+- Verify: If all criteria score 100%, overall = 100%
+- Verify: If all criteria score 0%, overall = 0%
+
+PASS CRITERIA: Scoring is consistent, logical, and mathematically correct
+ACTION: Add debug mode that shows score calculations
+
+═══════════════════════════════════════════════════════════════
+
+✓ TEST 4: REPORT LABELING ACCURACY
+Verify report headers match the actual page type:
+
+Test: https://example.com/
+Expected Header: "HOMEPAGE ANALYSIS"
+NOT: "HOMEPAGE PAGE ANALYSIS" or "PDP ANALYSIS"
+
+Test: https://example.com/products/item
+Expected Header: "PRODUCT PAGE ANALYSIS" or "PDP ANALYSIS"
+NOT: "HOMEPAGE ANALYSIS"
+
+Test: https://example.com/collections/summer
+Expected Header: "COLLECTION PAGE ANALYSIS"
+NOT: "HOMEPAGE ANALYSIS" or "PDP ANALYSIS"
+
+PASS CRITERIA: Report header always matches detected page type
+ACTION: Verify header generation logic
+
+═══════════════════════════════════════════════════════════════
+
+✓ TEST 5: NO FALSE "PARTIAL" SCORES
+Verify there are no misleading partial scores:
+
+WRONG BEHAVIOR (BUG):
+- Homepage gets 70% for "variant selection" with note "Would be evaluated on product page"
+- This is INCORRECT - don't evaluate irrelevant criteria
+
+CORRECT BEHAVIOR:
+- Homepage → Only evaluate homepage criteria
+- PDP → Only evaluate PDP criteria
+- No criteria should say "Would be evaluated on [other page type]"
+
+PASS CRITERIA: Zero instances of "Would be evaluated on..." in reports
+ACTION: Remove all placeholder/fake partial scores
+
+═══════════════════════════════════════════════════════════════
+
+✓ TEST 6: CLAUDE API INTEGRATION
+Verify Claude API is working correctly:
+
+Check 1: API Endpoint
+- Using: https://api.anthropic.com/v1/messages ✓
+- Method: POST ✓
+
+Check 2: Request Structure
+```javascript
+{
+  model: "claude-sonnet-4-20250514",
+  max_tokens: 4000,
+  messages: [
+    { role: "user", content: "Analyze this page..." }
+  ]
+}
+```
+
+Check 3: Response Parsing
+- Correctly extracting: data.content[0].text
+- Error handling for failed requests
+- Timeout handling (30 second max)
+
+Check 4: Prompt Quality
+- Does prompt include the URL?
+- Does prompt specify page type?
+- Does prompt list criteria to check?
+- Does prompt request structured output?
+
+PASS CRITERIA: API calls work reliably, responses are parsed correctly
+ACTION: Test with 3 different URLs and verify responses
+
+═══════════════════════════════════════════════════════════════
+
+✓ TEST 7: ERROR HANDLING
+Verify the tool handles errors gracefully:
+
+Test Error Cases:
+1. Invalid URL format → Show user-friendly error message
+2. API rate limit (429) → Show "Too many requests, try again in 1 minute"
+3. Network timeout → Show "Request timed out, please try again"
+4. Empty response → Show "Unable to analyze page, please check URL"
+5. API error → Don't crash, show error message
+
+PASS CRITERIA: Tool never crashes, always shows helpful error messages
+ACTION: Test each error scenario
+
+═══════════════════════════════════════════════════════════════
+
+✓ TEST 8: UI/UX REQUIREMENTS
+Verify user interface is production-ready:
+
+Visual Check:
+✓ Loading indicator shows during analysis
+✓ Results display clearly with color coding (green/yellow/red)
+✓ Page type is prominently displayed
+✓ Overall score is large and visible
+✓ Recommendations are actionable and specific
+✓ Download report button works
+
+Mobile Responsiveness:
+✓ Tool works on mobile screens
+✓ Text is readable
+✓ Buttons are tappable
+
+PASS CRITERIA: Professional appearance, smooth user experience
+ACTION: Test on desktop and mobile
+
+═══════════════════════════════════════════════════════════════
+
+✓ TEST 9: REPORT DOWNLOAD FUNCTIONALITY
+Verify downloaded reports are accurate:
+
+Test: Generate report and download as TXT or PDF
+Check Report Contains:
+✓ Website URL
+✓ Correct page type label
+✓ Overall score
+✓ Audit date
+✓ Executive summary
+✓ Top priority issues
+✓ Detailed findings for each criterion
+✓ Specific recommendations
+✓ No placeholder text or "Lorem ipsum"
+
+PASS CRITERIA: Downloaded report is complete and accurate
+ACTION: Generate and review sample report
+
+═══════════════════════════════════════════════════════════════
+
+✓ TEST 10: REAL-WORLD VALIDATION
+Test with actual websites:
+
+Test Site 1: https://www.amazon.com/
+Expected: HOMEPAGE detection, homepage criteria only
+
+Test Site 2: https://www.amazon.com/dp/B08N5WRWNW
+Expected: PDP detection, product criteria only
+
+Test Site 3: Your client's site (detectivedox.de)
+- Test homepage: https://detectivedox.de/
+- Test product: https://detectivedox.de/products/ultimatebundle
+Expected: Correct page types, accurate scores, actionable recommendations
+
+PASS CRITERIA: Real websites are analyzed correctly
+ACTION: Run 3 live tests and verify results
+
+═══════════════════════════════════════════════════════════════
+
+✓ TEST 11: PERFORMANCE & SPEED
+Verify tool runs efficiently:
+
+- Analysis completes in under 30 seconds
+- UI remains responsive during analysis
+- No browser console errors
+- No memory leaks on repeated use
+- Can analyze multiple URLs in sequence
+
+PASS CRITERIA: Fast, smooth, no crashes
+ACTION: Analyze 5 URLs consecutively
+
+═══════════════════════════════════════════════════════════════
+
+✓ TEST 12: DOCUMENTATION & HELP
+Verify users understand how to use the tool:
+
+Check for:
+✓ Clear instructions on what to enter
+✓ Example URLs shown
+✓ Explanation of page types
+✓ Legend for score colors (green/yellow/red)
+✓ Help text or tooltips for complex criteria
+
+PASS CRITERIA: First-time users can use tool without confusion
+ACTION: Test with someone unfamiliar with the tool
+
+═══════════════════════════════════════════════════════════════
+
+FINAL LAUNCH CHECKLIST:
+
+Run through ALL tests above and confirm:
+□ All 12 tests PASS
+□ No critical bugs found
+□ Error handling works properly
+□ API integration is stable
+□ Reports are accurate
+□ UI is polished and professional
+□ Tool has been tested on real websites
+□ Download functionality works
+□ Mobile responsive
+
+BEFORE GOING LIVE:
+1. Run complete test suite
+2. Fix any failing tests
+3. Test with 5+ real websites
+4. Review all error messages for clarity
+5. Verify API costs/usage limits
+6. Confirm tool is ready for production traffic
+
+If ALL tests pass → Tool is ready to launch ✓
+If ANY test fails → Fix issues before launch ✗
+
+Generate a test report showing results of all 12 tests with PASS/FAIL status.
