@@ -88,7 +88,7 @@ export class AIPDPAuditEngine {
   }
 
   /**
-   * Analyze a single page using AI
+   * Analyze a single page using AI with specialized PDP prompt
    */
   private async analyzePageWithAI(page: DiscoveredPage, businessContext?: string): Promise<PageAnalysis> {
     console.log(`🔍 AI analyzing ${page.type} page: ${page.url}`);
@@ -96,11 +96,11 @@ export class AIPDPAuditEngine {
     // Fetch page HTML for AI analysis
     const htmlContent = await this.fetchPageHTML(page.url);
     
-    // Build AI prompt for PDP analysis
+    // Build specialized PDP analysis prompt - this is the high-accuracy prompt
     const prompt = this.buildPDPAnalysisPrompt(page.url, htmlContent, page.type, businessContext);
     
-    // Get AI analysis
-    const aiResponse = await multiAI.generateCROAudit(page.url, businessContext, htmlContent);
+    // Use the custom prompt method for PDP-specific analysis with Claude
+    const aiResponse = await multiAI.generateWithCustomPrompt(prompt);
     
     // Convert AI response to our PDP criteria format
     const criteria = this.convertAIResponseToPDPCriteria(aiResponse);
@@ -193,46 +193,65 @@ export class AIPDPAuditEngine {
   }
 
   /**
-   * Build specialized prompt for PDP analysis
+   * Build specialized prompt for PDP analysis - optimized for Claude AI accuracy
    */
   private buildPDPAnalysisPrompt(url: string, htmlContent: string, pageType: string, businessContext?: string): string {
-    return `You are a world-class Product Detail Page (PDP) optimization expert analyzing: ${url}
+    return `You are an elite CRO (Conversion Rate Optimization) and e-commerce expert with 15+ years of experience analyzing Product Detail Pages. Your analysis must be precise, evidence-based, and actionable.
 
+PAGE BEING ANALYZED: ${url}
 PAGE TYPE: ${pageType.toUpperCase()}
-${businessContext ? `BUSINESS CONTEXT: ${businessContext}` : ''}
+${businessContext ? `\nBUSINESS CONTEXT:\n${businessContext}` : ''}
 
-HTML CONTENT TO ANALYZE:
+HTML CONTENT:
 ${htmlContent}
 
-ANALYSIS TASK: Evaluate this ${pageType} page against the 20 PDP criteria below. For each criterion, determine:
-- Status: "pass" (fully meets criteria), "partial" (partially meets), or "fail" (doesn't meet)
-- Score: 0-100 based on how well it meets the criterion
-- Findings: Specific observations about what was found/missing
-- Recommendations: Actionable improvements
+YOUR TASK: Perform a thorough, accurate analysis of this ${pageType} page against each of the 20 PDP criteria below.
 
-20 PDP CRITERIA TO EVALUATE:
+EVALUATION METHODOLOGY:
+- Carefully examine the HTML for evidence of each criterion
+- Cite specific elements, classes, text content, or structural patterns you find
+- If a criterion cannot be fully evaluated from HTML alone (e.g., page speed), note this and provide your best assessment
+- For homepages, adapt criteria to homepage context (e.g., "primary CTA" becomes main homepage CTA)
+
+THE 20 PDP CRITERIA:
 ${this.PDP_CRITERIA.map((c, i) => `${i + 1}. ${c.name} (Weight: ${c.weight}): ${c.description}`).join('\n')}
 
-Return ONLY a JSON object with this exact structure:
+SCORING GUIDELINES:
+- "pass" with score 80-100: Criterion fully implemented and well-optimized
+- "partial" with score 40-79: Criterion exists but has room for improvement  
+- "fail" with score 0-39: Criterion missing or poorly implemented
+
+RETURN A VALID JSON OBJECT with this EXACT structure (no markdown, no extra text):
 {
   "criteriaAnalysis": [
     {
       "id": "clear-product-title",
       "name": "Clear product title",
-      "status": "pass|partial|fail",
+      "status": "pass",
       "score": 85,
-      "findings": ["Specific finding 1", "Specific finding 2"],
-      "recommendations": ["Actionable recommendation 1", "Actionable recommendation 2"]
+      "findings": ["Found H1 tag: 'Product Name - Brand Name' at 38 characters", "Includes brand identifier"],
+      "recommendations": ["Consider adding key product benefit to title"]
+    },
+    {
+      "id": "visible-price",
+      "name": "Visible price (and currency)",
+      "status": "partial",
+      "score": 55,
+      "findings": ["Price element found but positioned below fold", "Currency symbol (GBP) is present"],
+      "recommendations": ["Move price display higher in the layout for immediate visibility"]
     }
-    // ... repeat for all 20 criteria
   ]
 }
 
-IMPORTANT: 
-- Be specific and factual based on the HTML content
-- For homepage pages, evaluate PDP criteria as applicable (some may not apply)
-- Provide genuine analysis, not generic recommendations
-- Focus on conversion optimization for e-commerce`;
+USE THESE EXACT CRITERION IDs IN ORDER:
+clear-product-title, visible-price, savings-shown, primary-cta, variant-selection, media-gallery, social-proof, review-content, shipping-info, returns-guarantee, payment-methods, urgency-scarcity, product-description, specifications, related-products, mobile-optimization, page-speed, trust-badges, breadcrumbs, faq-section
+
+CRITICAL ACCURACY REQUIREMENTS:
+1. Include ALL 20 criteria in your response - do not skip any
+2. Base findings on ACTUAL HTML evidence - cite specific elements when possible
+3. Findings should be factual observations, not assumptions
+4. Recommendations must be specific and implementable
+5. Output ONLY the JSON - no introduction, no explanation, no markdown code blocks`;
   }
 
   /**

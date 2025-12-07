@@ -1,11 +1,77 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { PDPAuditResults } from '@shared/schema';
 
+function sanitizeTextForPDF(text: string): string {
+  if (!text) return '';
+  return text
+    .replace(/✓/g, '[PASS]')
+    .replace(/✗/g, '[FAIL]')
+    .replace(/✔/g, '[PASS]')
+    .replace(/✘/g, '[FAIL]')
+    .replace(/⚠/g, '[!]')
+    .replace(/⚡/g, '[!]')
+    .replace(/•/g, '-')
+    .replace(/◦/g, '-')
+    .replace(/●/g, '-')
+    .replace(/○/g, '-')
+    .replace(/▪/g, '-')
+    .replace(/▸/g, '->')
+    .replace(/►/g, '->')
+    .replace(/▹/g, '->')
+    .replace(/–/g, '-')
+    .replace(/—/g, '-')
+    .replace(/―/g, '-')
+    .replace(/‐/g, '-')
+    .replace(/'/g, "'")
+    .replace(/'/g, "'")
+    .replace(/‚/g, ",")
+    .replace(/"/g, '"')
+    .replace(/"/g, '"')
+    .replace(/„/g, '"')
+    .replace(/«/g, '"')
+    .replace(/»/g, '"')
+    .replace(/…/g, '...')
+    .replace(/→/g, '->')
+    .replace(/←/g, '<-')
+    .replace(/↑/g, '^')
+    .replace(/↓/g, 'v')
+    .replace(/↔/g, '<->')
+    .replace(/★/g, '*')
+    .replace(/☆/g, '*')
+    .replace(/✦/g, '*')
+    .replace(/✧/g, '*')
+    .replace(/©/g, '(c)')
+    .replace(/®/g, '(R)')
+    .replace(/™/g, '(TM)')
+    .replace(/°/g, ' deg')
+    .replace(/±/g, '+/-')
+    .replace(/×/g, 'x')
+    .replace(/÷/g, '/')
+    .replace(/≤/g, '<=')
+    .replace(/≥/g, '>=')
+    .replace(/≠/g, '!=')
+    .replace(/≈/g, '~=')
+    .replace(/€/g, 'EUR ')
+    .replace(/£/g, 'GBP ')
+    .replace(/¥/g, 'JPY ')
+    .replace(/¢/g, 'c')
+    .replace(/₹/g, 'INR ')
+    .replace(/½/g, '1/2')
+    .replace(/¼/g, '1/4')
+    .replace(/¾/g, '3/4')
+    .replace(/‰/g, ' per mille')
+    .replace(/№/g, 'No.')
+    .replace(/§/g, 'Section ')
+    .replace(/¶/g, 'P')
+    .replace(/†/g, '+')
+    .replace(/‡/g, '++')
+    .replace(/[^\x20-\x7E\n\r\t]/g, '');
+}
+
 export async function generateSimplePDPReport(auditResults: PDPAuditResults): Promise<Buffer> {
   console.log('Generating simple PDP audit PDF report...');
   
   try {
-    // Create a new PDF document
     const pdfDoc = await PDFDocument.create();
     const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
     const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
@@ -16,13 +82,16 @@ export async function generateSimplePDPReport(auditResults: PDPAuditResults): Pr
     let yPosition = height - 50;
     
     const addText = (text: string, x: number, size: number, font: any, color = rgb(0, 0, 0)) => {
-      page.drawText(text, {
-        x,
-        y: yPosition,
-        size,
-        font,
-        color
-      });
+      const safeText = sanitizeTextForPDF(text);
+      if (safeText.trim()) {
+        page.drawText(safeText, {
+          x,
+          y: yPosition,
+          size,
+          font,
+          color
+        });
+      }
       yPosition -= size + 5;
     };
     
